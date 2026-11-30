@@ -92,7 +92,9 @@ import Sparkle
                     }
                 }
                 printMenu(statusItem.menu)
-                print("About dialog title: \(aboutTitle)")
+                let alert = makeAboutAlert()
+                print("About dialog title: \(alert.messageText)")
+                print("About dialog buttons: \(alert.buttons.map(\.title).joined(separator: ", "))")
                 NSApp.terminate(nil)
             }
         }
@@ -458,7 +460,7 @@ import Sparkle
         refreshMenu()
     }
 
-    @objc private func about() {
+    private func makeAboutAlert() -> NSAlert {
         let alert = NSAlert()
         alert.messageText = aboutTitle
         alert.informativeText = """
@@ -472,8 +474,17 @@ import Sparkle
         Sidefade restores displays and their original automatic brightness settings when you quit.
         """
         alert.addButton(withTitle: "Done")
+        alert.addButton(withTitle: "Buy me a coffee")
+        return alert
+    }
+
+    @objc private func about() {
+        let alert = makeAboutAlert()
         NSApp.activate(ignoringOtherApps: true)
-        alert.runModal()
+        if alert.runModal() == .alertSecondButtonReturn,
+           let url = URL(string: "https://www.paypal.com/paypalme/didierma/5USD") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     private func showError(_ error: Error) {
