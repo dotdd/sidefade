@@ -43,14 +43,14 @@ import Darwin
         var ids = [UInt32](repeating: 0, count: 128)
         var count: UInt32 = 0
         let result = CGGetActiveDisplayList(UInt32(ids.count), &ids, &count)
-        guard result == .success else { throw apiError("Read active displays", result.rawValue) }
+        guard result == .success else { throw apiError(L10n.text("Read active displays"), result.rawValue) }
         let screens = NSScreen.screens
         let names = displayNames.namesByDisplayID()
         return ids.prefix(Int(count)).compactMap { id in
             guard let uuid = uuid(for: id) else { return nil }
             let bounds = CGDisplayBounds(id)
             let screen = screens.first { ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == id }
-            return Display(id: id, uuid: uuid, name: names[id] ?? screen?.localizedName ?? "External Display",
+            return Display(id: id, uuid: uuid, name: names[id] ?? screen?.localizedName ?? L10n.text("External Display"),
                            isMain: CGDisplayIsMain(id) != 0, isBuiltIn: CGDisplayIsBuiltin(id) != 0,
                            isPortrait: bounds.height > bounds.width,
                            isMirrored: CGDisplayIsInMirrorSet(id) != 0,
@@ -59,11 +59,11 @@ import Darwin
     }
 
     private func allIDs() throws -> [UInt32] {
-        guard let getDisplayList else { throw apiError("Load display enumeration API", -1) }
+        guard let getDisplayList else { throw apiError(L10n.text("Read all displays"), -1) }
         var ids = [UInt32](repeating: 0, count: 128)
         var count: UInt32 = 0
         let result = getDisplayList(UInt32(ids.count), &ids, &count)
-        guard result == 0 else { throw apiError("Read all displays", result) }
+        guard result == 0 else { throw apiError(L10n.text("Read all displays"), result) }
         return Array(ids.prefix(Int(count)))
     }
 
@@ -73,7 +73,7 @@ import Darwin
         let savedIDs = Dictionary(uniqueKeysWithValues: displays.map { ($0.uuid, $0.id) })
         let targets = active.filter { savedIDs[$0.uuid] == $0.id }
         guard !targets.isEmpty, targets.count == displays.count else {
-            throw SidefadeError.message("The selected displays changed before switching. Try again with your current setup.")
+            throw SidefadeError.message(L10n.text("The selected displays changed before switching. Try again with your current setup."))
         }
         for target in targets { try DisplayPolicy.validate(target, among: active) }
         try setEnabled(targets.map(\.id), false)
@@ -91,7 +91,8 @@ import Darwin
             }
         }
         guard failures.isEmpty else {
-            throw SidefadeError.message("Couldn’t reconnect \(failures.joined(separator: ", ")). Check the display cables and try Restore Displays again.")
+            throw SidefadeError.message(L10n.text("Couldn’t reconnect %1$@. Check the display cables and try %2$@ again.",
+                                                 failures.formatted(.list(type: .and)), L10n.text("Restore Displays")))
         }
         try restoreLayout(record.layout)
     }
@@ -107,31 +108,31 @@ import Darwin
             && ids.contains(target.id) && CGDisplayIsActive(target.id) == 0
             && (cachedUUID.map { !knownUUIDs.contains($0) } ?? true) ? target.id : nil
         guard let id = matchingID ?? cachedID else {
-            throw SidefadeError.message("Display unavailable")
+            throw SidefadeError.message(L10n.text("Display unavailable"))
         }
         try setEnabled([id], true)
         try await waitForActive(uuids: [target.uuid], enabled: true)
     }
 
     private func setEnabled(_ ids: [UInt32], _ enabled: Bool) throws {
-        guard let configureEnabled else { throw apiError("Load display switching API", -1) }
+        guard let configureEnabled else { throw apiError(L10n.text("Load display switching API"), -1) }
         var configuration: CGDisplayConfigRef?
         let begin = CGBeginDisplayConfiguration(&configuration)
-        guard begin == .success, let configuration else { throw apiError("Begin display configuration", begin.rawValue) }
+        guard begin == .success, let configuration else { throw apiError(L10n.text("Begin display configuration"), begin.rawValue) }
         for id in ids {
             guard enabled || (CGDisplayIsMain(id) == 0 && CGDisplayIsBuiltin(id) == 0) else {
                 CGCancelDisplayConfiguration(configuration)
-                throw SidefadeError.message("The main or built-in display changed before switching. Try again with your current setup.")
+                throw SidefadeError.message(L10n.text("The main or built-in display changed before switching. Try again with your current setup."))
             }
             let result = configureEnabled(configuration, id, enabled)
             guard result == 0 else {
                 CGCancelDisplayConfiguration(configuration)
-                throw apiError(enabled ? "Reconnect display" : "Disconnect display", result)
+                throw apiError(enabled ? L10n.text("Reconnect display") : L10n.text("Disconnect display"), result)
             }
         }
         // Never write the permanent macOS display configuration.
         let complete = CGCompleteDisplayConfiguration(configuration, .forSession)
-        guard complete == .success else { throw apiError("Apply display configuration", complete.rawValue) }
+        guard complete == .success else { throw apiError(L10n.text("Apply display configuration"), complete.rawValue) }
     }
 
     private func waitForActive(uuids: Set<String>, enabled: Bool) async throws {
@@ -140,7 +141,8 @@ import Darwin
             if enabled ? uuids.isSubset(of: active) : uuids.isDisjoint(with: active) { return }
             try await Task.sleep(nanoseconds: 100_000_000)
         }
-        throw SidefadeError.message("macOS did not confirm that the selected displays \(enabled ? "reconnected" : "disconnected").")
+        throw SidefadeError.message(enabled ? L10n.text("macOS did not confirm that the selected displays reconnected.")
+                                            : L10n.text("macOS did not confirm that the selected displays disconnected."))
     }
 
     private func restoreLayout(_ layout: [Display]) throws {
@@ -156,19 +158,19 @@ import Darwin
         guard !changes.isEmpty else { return }
         var configuration: CGDisplayConfigRef?
         let begin = CGBeginDisplayConfiguration(&configuration)
-        guard begin == .success, let configuration else { throw apiError("Begin layout restoration", begin.rawValue) }
+        guard begin == .success, let configuration else { throw apiError(L10n.text("Begin layout restoration"), begin.rawValue) }
         for (current, saved) in changes {
             let result = CGConfigureDisplayOrigin(configuration, current.id, saved.x, saved.y)
             guard result == .success else {
                 CGCancelDisplayConfiguration(configuration)
-                throw apiError("Restore display arrangement", result.rawValue)
+                throw apiError(L10n.text("Restore display arrangement"), result.rawValue)
             }
         }
         let result = CGCompleteDisplayConfiguration(configuration, .forSession)
-        guard result == .success else { throw apiError("Apply display arrangement", result.rawValue) }
+        guard result == .success else { throw apiError(L10n.text("Apply display arrangement"), result.rawValue) }
     }
 
     private func apiError(_ action: String, _ code: Int32) -> SidefadeError {
-        .message("\(action) failed (macOS error \(code)).")
+        .message(L10n.text("%1$@ failed (macOS error %2$@).", action, String(code)))
     }
 }

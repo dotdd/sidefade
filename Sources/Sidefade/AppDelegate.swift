@@ -114,7 +114,8 @@ import Sparkle
         statusItem.button?.image = NSImage(systemSymbolName: needsRestore ? "display.trianglebadge.exclamationmark" : "display", accessibilityDescription: "Sidefade")
             ?? NSImage(systemSymbolName: "display", accessibilityDescription: "Sidefade")
         statusItem.button?.image?.isTemplate = true
-        statusItem.button?.toolTip = needsRestore ? "Sidefade · ⌃⌘B to restore displays" : "Sidefade · ⌃⌘B to turn off shortcut displays"
+        let shortcutAction = needsRestore ? L10n.text("Restore Displays") : L10n.text("Turn Off Shortcut Displays")
+        statusItem.button?.toolTip = "Sidefade · ⌃⌘B · \(shortcutAction)"
         let menu = statusItem.menu ?? NSMenu()
         menu.removeAllItems()
         menu.autoenablesItems = false
@@ -129,18 +130,18 @@ import Sparkle
         let description: String
         if needsRestore {
             if lastError != nil || offDisplays.isEmpty {
-                description = "Display restoration pending"
+                description = L10n.text("Display restoration pending")
             } else if offDisplays.count == 1 {
-                description = "\(offDisplays[0].name) · Off"
+                description = L10n.text("%@ · Off", offDisplays[0].name)
             } else {
-                description = "\(offDisplays.count) shortcut displays off"
+                description = L10n.text("Shortcut displays off · %@", offDisplays.count.formatted())
             }
         } else if displays.contains(where: \.isMirrored) {
-            description = "Turn off display mirroring to use the shortcut"
+            description = L10n.text("Turn off display mirroring to use the shortcut")
         } else if targets.count > 1 {
-            description = "\(targets.count) shortcut displays · Main stays on"
+            description = L10n.text("Selected shortcut displays · %@", targets.count.formatted())
         } else {
-            description = targets.first?.label ?? "Choose Shortcut Displays below"
+            description = targets.first?.label ?? L10n.text("Choose Shortcut Displays below")
         }
         let subtitle = item(description)
         subtitle.isEnabled = false
@@ -149,13 +150,11 @@ import Sparkle
 
         let toggleTitle: String
         if performing {
-            toggleTitle = "Switching Displays…"
+            toggleTitle = L10n.text("Switching Displays…")
         } else if needsRestore {
-            toggleTitle = "Restore Displays"
-        } else if targets.count > 1 {
-            toggleTitle = "Turn Off \(targets.count) Displays"
+            toggleTitle = L10n.text("Restore Displays")
         } else {
-            toggleTitle = targets.isEmpty ? "Turn Off Shortcut Displays" : "Turn Off Display"
+            toggleTitle = targets.count == 1 ? L10n.text("Turn Off Display") : L10n.text("Turn Off Shortcut Displays")
         }
         let toggle = item(toggleTitle, action: #selector(toggleAction), key: "b")
         toggle.keyEquivalentModifierMask = [.command, .control]
@@ -170,7 +169,7 @@ import Sparkle
         menu.addItem(.separator())
 
         if !controller.driver.isSupported {
-            let unsupported = item("Display switching is unavailable on this Mac")
+            let unsupported = item(L10n.text("Display switching is unavailable on this Mac"))
             unsupported.isEnabled = false
             menu.addItem(unsupported)
         }
@@ -181,25 +180,26 @@ import Sparkle
             menu.addItem(warningItem)
             menu.addItem(.separator())
         }
-        let login = item(loginItemBusy ? "Updating Launch at Login…" : "Launch at Login", action: #selector(toggleLaunchAtLogin))
+        let login = item(loginItemBusy ? L10n.text("Updating Launch at Login…") : L10n.text("Launch at Login"),
+                         action: #selector(toggleLaunchAtLogin))
         login.state = LaunchAtLogin.status == .enabled ? .on : (LaunchAtLogin.status == .requiresApproval ? .mixed : .off)
         login.isEnabled = LaunchAtLogin.isAppBundle && !loginItemBusy && !performing
         login.toolTip = LaunchAtLogin.description
         menu.addItem(login)
         if LaunchAtLogin.status == .requiresApproval {
-            menu.addItem(item("Approve Launch at Login in System Settings…", action: #selector(openLoginSettings)))
+            menu.addItem(item(L10n.text("Approve Launch at Login in System Settings…"), action: #selector(openLoginSettings)))
         }
         menu.addItem(.separator())
-        menu.addItem(item("About Sidefade", action: #selector(about)))
-        let checkForUpdates = item("Check for Updates…", action: #selector(checkForUpdates))
+        menu.addItem(item(L10n.text("About Sidefade"), action: #selector(about)))
+        let checkForUpdates = item(L10n.text("Check for Updates…"), action: #selector(checkForUpdates))
         checkForUpdates.isEnabled = !performing && (updaterController?.updater.canCheckForUpdates ?? false)
         menu.addItem(checkForUpdates)
-        let automaticUpdates = item("Automatically Install Updates", action: #selector(toggleAutomaticUpdates))
+        let automaticUpdates = item(L10n.text("Automatically Install Updates"), action: #selector(toggleAutomaticUpdates))
         automaticUpdates.isEnabled = updaterController != nil
         automaticUpdates.state = automaticallyInstallsUpdates ? .on : .off
-        automaticUpdates.toolTip = "Check for updates in the background and install them when you quit Sidefade."
+        automaticUpdates.toolTip = L10n.text("Check for updates in the background and install them when you quit Sidefade.")
         menu.addItem(automaticUpdates)
-        menu.addItem(item("Quit Sidefade", action: #selector(quit), key: "q"))
+        menu.addItem(item(L10n.text("Quit Sidefade"), action: #selector(quit), key: "q"))
         if statusItem.menu == nil { statusItem.menu = menu }
     }
 
@@ -245,7 +245,7 @@ import Sparkle
                                       paused: sleeping || performing)
         } catch {
             // Background failures remain visible in the menu, without repeated alerts.
-            brightnessError = "Brightness sync: \(error.localizedDescription)"
+            brightnessError = "\(L10n.text("Brightness Sync")) · \(error.localizedDescription)"
         }
         let text = brightnessError ?? brightnessSync.status
         brightnessStatusItem?.title = String(text.prefix(110))
@@ -259,11 +259,11 @@ import Sparkle
     }
 
     private func shortcutDisplaysItem(displays: [Display], selection: ShortcutDisplaySelection, canEdit: Bool) -> NSMenuItem {
-        let settings = item("Shortcut Displays")
-        settings.toolTip = "Choose which displays Control–Command–B turns off and restores. The main display stays on."
+        let settings = item(L10n.text("Shortcut Displays"))
+        settings.toolTip = "⌃⌘B — \(L10n.text("Turn shortcut displays off or back on"))"
         let menu = NSMenu()
         menu.autoenablesItems = false
-        let all = item("All Non-Primary External Displays", action: #selector(selectAllShortcutDisplays))
+        let all = item(L10n.text("All Non-Primary External Displays"), action: #selector(selectAllShortcutDisplays))
         all.state = selection == .all ? .on : .off
         all.isEnabled = canEdit
         menu.addItem(all)
@@ -278,7 +278,7 @@ import Sparkle
             menu.addItem(choice)
         }
         if eligible.isEmpty {
-            let empty = item("No non-primary external displays connected")
+            let empty = item(L10n.text("No non-primary external displays connected"))
             empty.isEnabled = false
             menu.addItem(empty)
         }
@@ -287,10 +287,10 @@ import Sparkle
     }
 
     private func brightnessSyncItem(displays: [Display]) -> NSMenuItem {
-        let settings = item("Brightness Sync")
+        let settings = item(L10n.text("Brightness Sync"))
         let menu = NSMenu()
         menu.autoenablesItems = false
-        let sync = item("Sync Brightness", action: #selector(toggleBrightnessSync))
+        let sync = item(L10n.text("Sync Brightness"), action: #selector(toggleBrightnessSync))
         sync.state = brightnessEnabled ? .on : .off
         sync.isEnabled = (brightnessSync.isSupported || brightnessEnabled) && !performing
         menu.addItem(sync)
@@ -309,7 +309,7 @@ import Sparkle
             menu.addItem(choice)
         }
         if followers.isEmpty {
-            let empty = item("No other displays connected")
+            let empty = item(L10n.text("No other displays connected"))
             empty.isEnabled = false
             menu.addItem(empty)
         }
@@ -321,7 +321,7 @@ import Sparkle
         brightnessStatusItem = syncStatus
         menu.addItem(syncStatus)
         if brightnessEnabled && NSWorkspace.shared.runningApplications.contains(where: { $0.localizedName == "MonitorControl" }) {
-            let competingApp = item("Disable MonitorControl brightness sync to avoid conflicts")
+            let competingApp = item(L10n.text("Disable MonitorControl brightness sync to avoid conflicts"))
             competingApp.isEnabled = false
             menu.addItem(competingApp)
         }
@@ -330,9 +330,9 @@ import Sparkle
     }
 
     private func brightnessSourceItem(selection: BrightnessSelection, source: Display?, displays: [Display]) -> NSMenuItem {
-        let automaticTitle = "Main Display (Automatic)"
-        let sourceName = selection.sourceUUID == nil ? automaticTitle : (source?.name ?? "Unavailable")
-        let settings = item("Brightness Source · \(sourceName)")
+        let automaticTitle = L10n.text("Main Display (Automatic)")
+        let sourceName = selection.sourceUUID == nil ? automaticTitle : (source?.name ?? L10n.text("Unavailable"))
+        let settings = item(L10n.text("Brightness Source · %@", sourceName))
         let menu = NSMenu()
         menu.autoenablesItems = false
         let eligible = brightnessSync.sourceDisplays(in: displays)
@@ -348,7 +348,7 @@ import Sparkle
             menu.addItem(choice)
         }
         if eligible.isEmpty {
-            let empty = item("No displays report ambient light sensor support")
+            let empty = item(L10n.text("No displays report ambient light sensor support"))
             empty.isEnabled = false
             menu.addItem(empty)
         }
@@ -428,7 +428,7 @@ import Sparkle
                 if enabled && LaunchAtLogin.status == .requiresApproval { LaunchAtLogin.openSettings() }
             } catch {
                 let alert = NSAlert()
-                alert.messageText = "Couldn’t update Launch at Login"
+                alert.messageText = L10n.text("Couldn’t update Launch at Login")
                 alert.informativeText = error.localizedDescription
                 NSApp.activate(ignoringOtherApps: true)
                 alert.runModal()
@@ -463,18 +463,15 @@ import Sparkle
     private func makeAboutAlert() -> NSAlert {
         let alert = NSAlert()
         alert.messageText = aboutTitle
-        alert.informativeText = """
-        ⌃⌘B — Turn shortcut displays off or back on
-        ⌃⌘R — Restore displays
-
-        In Shortcut Displays, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on.
-
-        In Brightness Sync, choose a brightness source and check the displays that should follow it.
-
-        Sidefade restores displays and their original automatic brightness settings when you quit.
-        """
-        alert.addButton(withTitle: "Done")
-        alert.addButton(withTitle: "Buy me a coffee")
+        alert.informativeText = [
+            "⌃⌘B — \(L10n.text("Turn shortcut displays off or back on"))\n⌃⌘R — \(L10n.text("Restore Displays"))",
+            L10n.text("In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on.",
+                      L10n.text("Shortcut Displays")),
+            L10n.text("In %@, choose a brightness source and check the displays that should follow it.", L10n.text("Brightness Sync")),
+            L10n.text("Sidefade restores displays and their original automatic brightness settings when you quit.")
+        ].joined(separator: "\n\n")
+        alert.addButton(withTitle: L10n.text("Done"))
+        alert.addButton(withTitle: L10n.text("Buy me a coffee"))
         return alert
     }
 
@@ -489,7 +486,7 @@ import Sparkle
 
     private func showError(_ error: Error) {
         let alert = NSAlert()
-        alert.messageText = "Sidefade couldn’t finish switching displays"
+        alert.messageText = L10n.text("Sidefade couldn’t finish switching displays")
         alert.informativeText = error.localizedDescription
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()

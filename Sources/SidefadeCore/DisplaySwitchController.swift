@@ -15,15 +15,15 @@ import Foundation
     public func turnOff(selection: ShortcutDisplaySelection) async throws {
         guard !isBusy else { return }
         guard recovery == nil else {
-            throw SidefadeError.message("Restore the previous display group before turning displays off again.")
+            throw SidefadeError.message(L10n.text("Restore the previous display group before turning displays off again."))
         }
         guard driver.isSupported else {
-            throw SidefadeError.message("The display switching API is unavailable on this Mac.")
+            throw SidefadeError.message(L10n.text("The display switching API is unavailable on this Mac."))
         }
         let displays = try driver.activeDisplays()
         let targets = DisplayPolicy.shortcutTargets(in: displays, selection: selection)
         guard !targets.isEmpty else {
-            throw SidefadeError.message("Choose connected non-primary external displays in Shortcut Displays.")
+            throw SidefadeError.message(L10n.text("Choose connected non-primary external displays in Shortcut Displays."))
         }
         for display in targets { try DisplayPolicy.validate(display, among: displays) }
         let record = RecoveryRecord(targets: targets, layout: displays, bootSession: driver.bootSession)
@@ -42,7 +42,8 @@ import Foundation
                 try store.clear()
                 recovery = nil
             } catch {
-                throw SidefadeError.message("Display switching failed and restoration needs another attempt. Use Restore Displays. \(error.localizedDescription)")
+                throw SidefadeError.message(L10n.text("Display switching failed. Use %1$@ to try again. %2$@",
+                                                     L10n.text("Restore Displays"), error.localizedDescription))
             }
             throw originalError
         }

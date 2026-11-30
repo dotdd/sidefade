@@ -1,0 +1,16 @@
+de-DE de
+en-AU en
+en-CA en
+en-GB en
+en-IE en
+en-IN en
+en-NZ en
+en-SG en
+en-US en
+en-ZA en
+es-ES es
+es-MX es-419
+es-US es-419
+fr-FR fr
+nb no
+zh-Hant zh-Hant-TW

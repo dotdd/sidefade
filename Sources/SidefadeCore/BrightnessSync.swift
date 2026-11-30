@@ -59,7 +59,7 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
         var retries: Int
     }
 
-    public private(set) var status = "Brightness sync off"
+    public private(set) var status = L10n.text("Brightness sync off")
     public private(set) var pending: [SavedAmbientSetting]
     private let driver: BrightnessDriving
     private let store: BrightnessRecoveryStoring
@@ -90,9 +90,9 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
                        sourceUUID: String? = nil, paused: Bool = false) throws {
         do {
             if !enabled { try stop(displays: displays); return }
-            if paused { resetTracking(); status = "Brightness sync paused"; return }
+            if paused { resetTracking(); status = L10n.text("Brightness sync paused"); return }
             guard driver.isSupported else {
-                throw SidefadeError.message("Native brightness control is unavailable on this Mac.")
+                throw SidefadeError.message(L10n.text("Native brightness control is unavailable on this Mac."))
             }
             let candidate = DisplayPolicy.brightnessSource(in: displays, preferredUUID: sourceUUID)
             let mirrored = displays.contains(where: \.isMirrored)
@@ -115,14 +115,15 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
             var firstError = restorationErrors.first?.error
             guard let source else {
                 if let firstError { throw firstError }
-                if mirrored { status = "Paused · Display mirroring is on" }
-                else if sourceUUID == nil && candidate != nil { status = "Choose a brightness source" }
-                else { status = "Paused · Source display unavailable" }
+                if mirrored { status = L10n.text("Paused · Display mirroring is on") }
+                else if sourceUUID == nil && candidate != nil { status = L10n.text("Choose a brightness source") }
+                else { status = L10n.text("Paused · Source display unavailable") }
                 return
             }
             guard !followers.isEmpty else {
                 if let firstError { throw firstError }
-                status = followerUUIDs.subtracting([source.uuid]).isEmpty ? "Choose displays to sync" : "Waiting for displays to sync"
+                status = followerUUIDs.subtracting([source.uuid]).isEmpty
+                    ? L10n.text("Choose displays to sync") : L10n.text("Waiting for displays to sync")
                 return
             }
 
@@ -156,13 +157,15 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
                         if firstError == nil { firstError = error }
                     }
                 }
-                let percent = Int((goal * 100).rounded())
-                let count = samples.count == 1 ? "1 display" : "\(samples.count) displays"
-                status = changing ? "Matching brightness · \(count) · \(percent)%" : "Brightness matched · \(count) · \(percent)%"
+                let percent = goal.formatted(.percent.precision(.fractionLength(0)))
+                let count = samples.count.formatted()
+                status = changing
+                    ? L10n.text("Matching brightness · Displays %1$@ · %2$@", count, percent)
+                    : L10n.text("Brightness matched · Displays %1$@ · %2$@", count, percent)
             }
             if let firstError { throw firstError }
         } catch {
-            status = "Brightness sync: \(error.localizedDescription)"
+            status = "\(L10n.text("Brightness Sync")) · \(error.localizedDescription)"
             throw error
         }
     }
@@ -170,7 +173,7 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
     public func stop(displays: [Display]) throws {
         resetTracking()
         if let failure = restoreSensors(displays: displays, keeping: []).first { throw failure.error }
-        status = pending.isEmpty ? "Brightness sync off" : "Sync off · Sensor restoration pending"
+        status = pending.isEmpty ? L10n.text("Brightness sync off") : L10n.text("Sync off · Sensor restoration pending")
     }
 
     public func resetTracking() {
@@ -185,7 +188,7 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
     private func readBrightness(_ display: Display) throws -> Float {
         let value = try driver.brightness(of: display)
         guard value.isFinite, (0...1).contains(value) else {
-            throw SidefadeError.message("\(display.name) returned an invalid brightness value.")
+            throw SidefadeError.message(L10n.text("%@ returned an invalid brightness value.", display.name))
         }
         return value
     }
@@ -222,11 +225,11 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
             if manual.retries > 0 {
                 manual.retries -= 1
                 pendingManual = manual
-                status = "Waiting for the source to confirm manual brightness"
+                status = L10n.text("Waiting for the source to confirm manual brightness")
                 return nil
             }
             pendingManual = nil
-            throw SidefadeError.message("\(source.name) did not confirm the manual brightness change.")
+            throw SidefadeError.message(L10n.text("%@ did not confirm the manual brightness change.", source.name))
         }
 
         // The source wins if it changed during this sample. Otherwise a previously
@@ -250,7 +253,7 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
             return actual
         }
         pendingManual = PendingManualChange(originUUID: origin.uuid, value: value, retries: Int(3 / Self.pollingInterval))
-        status = "Syncing manual brightness · \(Int((value * 100).rounded()))%"
+        status = L10n.text("Syncing manual brightness · %@", value.formatted(.percent.precision(.fractionLength(0))))
         return nil
     }
 
@@ -260,7 +263,7 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
             guard let display = displays.first(where: { $0.uuid == saved.uuid }) else { continue }
             do {
                 guard let current = try driver.automaticBrightness(of: display) else {
-                    throw SidefadeError.message("Could not restore automatic brightness on \(display.name).")
+                    throw SidefadeError.message(L10n.text("Could not restore automatic brightness on %@.", display.name))
                 }
                 if current != saved.enabled { try driver.setAutomaticBrightness(saved.enabled, on: display) }
                 let updated = pending.filter { $0.uuid != saved.uuid }

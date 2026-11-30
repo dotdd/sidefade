@@ -56,7 +56,7 @@ import Foundation
 
     private func enqueue(_ value: Float, on display: Display) throws {
         guard value.isFinite, (0...1).contains(value) else {
-            throw SidefadeError.message("Cannot animate an invalid brightness value.")
+            throw SidefadeError.message(L10n.text("Cannot animate an invalid brightness value."))
         }
         if let error = failures[display.uuid] { throw error }
         if var transition = transitions[display.uuid] {
@@ -67,7 +67,7 @@ import Foundation
         } else {
             let current = try driver.brightness(of: display)
             guard current.isFinite, (0...1).contains(current) else {
-                throw SidefadeError.message("Cannot animate from an invalid brightness reading.")
+                throw SidefadeError.message(L10n.text("Cannot animate from an invalid brightness reading."))
             }
             guard abs(current - value) > 0.0001 else { return }
             transitions[display.uuid] = Transition(display: display, current: current, goal: value,

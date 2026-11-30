@@ -1,4 +1,5 @@
 import Carbon
+import SidefadeCore
 
 @MainActor final class HotKeys {
     nonisolated private static let signature: OSType = 0x53464445 // SFDE
@@ -22,7 +23,7 @@ import Carbon
             return noErr
         }, 1, &event, Unmanaged.passUnretained(self).toOpaque(), &handler)
         guard status == noErr else {
-            warning = "Global shortcuts unavailable (\(status)). Use the menu."
+            warning = L10n.text("Global shortcuts unavailable (%@). Use the menu.", String(status))
             return
         }
         for (id, keyCode) in [(UInt32(1), UInt32(kVK_ANSI_B)), (UInt32(2), UInt32(kVK_ANSI_R))] {
@@ -33,7 +34,7 @@ import Carbon
             if result == noErr, let reference {
                 references.append(reference)
             } else {
-                warning = "A shortcut is in use by another app. Use the menu."
+                warning = L10n.text("A shortcut is in use by another app. Use the menu.")
             }
         }
     }

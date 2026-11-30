@@ -9,27 +9,27 @@ import SidefadeCore
 
     static var description: String {
         switch status {
-        case .enabled: return "Launch at Login: enabled"
-        case .notRegistered: return "Launch at Login: disabled"
-        case .requiresApproval: return "Launch at Login: awaiting approval in System Settings → General → Login Items"
-        case .notFound: return "Launch at Login: app service not found"
-        @unknown default: return "Launch at Login: unknown macOS status"
+        case .enabled: return L10n.text("Launch at Login · On")
+        case .notRegistered: return L10n.text("Launch at Login · Off")
+        case .requiresApproval: return L10n.text("Approve Sidefade in Login Items in System Settings.")
+        case .notFound: return L10n.text("macOS could not find the launch at login service.")
+        @unknown default: return L10n.text("Launch at Login · Unknown")
         }
     }
 
     static func setEnabled(_ enabled: Bool) async throws {
         guard isAppBundle else {
-            throw SidefadeError.message("Configure Launch at Login from the built Sidefade.app, rather than a standalone executable.")
+            throw SidefadeError.message(L10n.text("Open Sidefade.app to configure launch at login."))
         }
         if enabled {
             if !isRegistered { try SMAppService.mainApp.register() }
             guard isRegistered else {
-                throw SidefadeError.message("macOS did not register Sidefade for launch at login.")
+                throw SidefadeError.message(L10n.text("macOS did not register Sidefade for launch at login."))
             }
         } else if isRegistered {
             try await SMAppService.mainApp.unregister()
             guard !isRegistered else {
-                throw SidefadeError.message("macOS did not remove Sidefade from launch at login.")
+                throw SidefadeError.message(L10n.text("macOS did not remove Sidefade from launch at login."))
             }
         }
     }

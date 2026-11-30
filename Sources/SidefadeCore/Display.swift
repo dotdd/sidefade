@@ -26,7 +26,8 @@ public struct Display: Codable, Equatable {
     }
 
     public var label: String {
-        "\(name) · \(isPortrait ? "Portrait" : "Landscape")\(isMain ? " · Main" : "")"
+        let orientation = isPortrait ? L10n.text("Portrait") : L10n.text("Landscape")
+        return isMain ? L10n.text("%1$@ · %2$@ · Main", name, orientation) : "\(name) · \(orientation)"
     }
 }
 
@@ -64,19 +65,19 @@ public enum DisplayPolicy {
 
     public static func validate(_ target: Display, among displays: [Display]) throws {
         guard displays.contains(where: { $0.uuid == target.uuid }) else {
-            throw SidefadeError.message("The selected display is no longer connected.")
+            throw SidefadeError.message(L10n.text("The selected display is no longer connected."))
         }
         guard displays.count > 1 else {
-            throw SidefadeError.message("Sidefade keeps at least one display on.")
+            throw SidefadeError.message(L10n.text("Sidefade keeps at least one display on."))
         }
         guard displays.contains(where: \.isMain) else {
-            throw SidefadeError.message("Sidefade could not identify the main display. Try again once your displays are connected.")
+            throw SidefadeError.message(L10n.text("Sidefade could not identify the main display. Try again once your displays are connected."))
         }
         guard !target.isMain, !target.isBuiltIn else {
-            throw SidefadeError.message("Choose an external display other than your main display.")
+            throw SidefadeError.message(L10n.text("Choose an external display other than your main display."))
         }
         guard !displays.contains(where: \.isMirrored) else {
-            throw SidefadeError.message("Turn off display mirroring in System Settings before using Sidefade.")
+            throw SidefadeError.message(L10n.text("Turn off display mirroring in System Settings before using Sidefade."))
         }
     }
 }

@@ -85,7 +85,9 @@ import SidefadeCore
                 print(brightnessSync.pending.isEmpty ? "Display and sensor recovery complete." : "Sensor recovery pending for an unplugged display.")
                 return
             }
+            // Foundation also reads -AppleLanguages from the arguments for language-specific checks.
             let smokeTest = arguments == ["--smoke-test"]
+                || (arguments.count == 3 && Array(arguments.prefix(2)) == ["--smoke-test", "-AppleLanguages"])
             guard arguments.isEmpty || smokeTest else { throw SidefadeError.message("Unknown argument. Run Sidefade --help.") }
             let existing = NSRunningApplication.runningApplications(withBundleIdentifier: "local.sidefade.app")
                 .first { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }

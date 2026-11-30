@@ -43,6 +43,10 @@ Choose **Check for Updates…** from the menu bar to check for a release. Turn o
 
 In-app updates are available from Sidefade 0.6.0 onward. Sidefade uses Sparkle to verify the signed update feed and downloads. [Sparkle](https://sparkle-project.org/)
 
+## Language
+
+Sidefade follows your preferred macOS language. To choose a different language for Sidefade, open **System Settings → General → Language & Region** and add Sidefade under **Applications**. Relaunch Sidefade to apply the change.
+
 ## Build
 
 Requires macOS 13+ and Xcode Command Line Tools (`xcode-select --install`). Swift Package Manager fetches the pinned Sparkle framework on the first build.

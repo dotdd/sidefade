@@ -39,7 +39,7 @@ import Foundation
         guard isSupported, CGDisplayIsActive(display.id) != 0,
               let uuid = CGDisplayCreateUUIDFromDisplayID(display.id)?.takeRetainedValue(),
               CFUUIDCreateString(nil, uuid) as String == display.uuid else {
-            throw SidefadeError.message("Native brightness control cannot access \(display.name).")
+            throw SidefadeError.message(L10n.text("Native brightness control cannot access %@.", display.name))
         }
     }
 
@@ -48,7 +48,7 @@ import Foundation
         var value: Float = .nan
         let result = readBrightness!(display.id, &value)
         guard result == 0, value.isFinite, (0...1).contains(value) else {
-            throw SidefadeError.message("Cannot read brightness on \(display.name) (macOS error \(result)).")
+            throw SidefadeError.message(L10n.text("Cannot read brightness on %1$@ (macOS error %2$@).", display.name, String(result)))
         }
         return value
     }
@@ -56,7 +56,7 @@ import Foundation
     public func setBrightness(_ value: Float, on display: Display) throws {
         try validate(display)
         guard (CGDisplayIsMain(display.id) != 0) == display.isMain, value.isFinite, (0...1).contains(value) else {
-            throw SidefadeError.message("Could not apply the brightness change to \(display.name).")
+            throw SidefadeError.message(L10n.text("Could not apply the brightness change to %@.", display.name))
         }
         try write(value, on: display)
     }
@@ -68,7 +68,7 @@ import Foundation
     private func write(_ value: Float, on display: Display) throws {
         let result = writeBrightness!(display.id, value)
         guard result == 0 else {
-            throw SidefadeError.message("Cannot set brightness on \(display.name) (macOS error \(result)).")
+            throw SidefadeError.message(L10n.text("Cannot set brightness on %1$@ (macOS error %2$@).", display.name, String(result)))
         }
     }
 
@@ -82,7 +82,7 @@ import Foundation
         var enabled = false
         let result = readAutomatic!(display.id, &enabled)
         guard result == 0 else {
-            throw SidefadeError.message("Cannot read automatic brightness on \(display.name) (macOS error \(result)).")
+            throw SidefadeError.message(L10n.text("Cannot read automatic brightness on %1$@ (macOS error %2$@).", display.name, String(result)))
         }
         return enabled
     }
@@ -91,11 +91,11 @@ import Foundation
         try validate(display)
         // A display identified as main can be a follower of an explicitly chosen source.
         guard enabled || display.isMain || CGDisplayIsMain(display.id) == 0 else {
-            throw SidefadeError.message("\(display.name) became the main display before its sensor could be disabled.")
+            throw SidefadeError.message(L10n.text("%@ became the main display before its sensor could be disabled.", display.name))
         }
         let result = writeAutomatic!(display.id, enabled)
         guard result == 0, try automaticBrightness(of: display) == enabled else {
-            throw SidefadeError.message("Cannot change automatic brightness on \(display.name) (macOS error \(result)).")
+            throw SidefadeError.message(L10n.text("Cannot change automatic brightness on %1$@ (macOS error %2$@).", display.name, String(result)))
         }
     }
 }
