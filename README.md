@@ -15,7 +15,7 @@ The first version with in-app updates is 0.6.0. Install it once from GitHub Rele
 ## Use
 
 1. Open Sidefade.app.
-2. Click its display icon in the menu bar. Sidefade automatically selects a single secondary external display. If you have more than one, choose a display in **Target Display**.
+2. Open **Shortcut Display** in the menu bar to choose which screen the on/off shortcut controls. Sidefade automatically selects it when there is only one secondary external display.
 3. Press **Control–Command–B** to switch that display off. Press it again to bring the display back.
 4. **Control–Command–R**, **Restore Display**, or quitting the app also restores it.
 
@@ -25,12 +25,12 @@ Display names come from macOS MonitorPanel, matching the numbered names in **Sys
 
 ## Brightness sync
 
-**Sync Brightness to Main Display** is enabled by default. The selected display follows the main display's native brightness, including changes made by its light sensor, brightness keys, or System Settings. Manual changes on either display synchronize both. Turn the checkbox off to use independent brightness again.
+Use **Brightness Sync Displays** to select the secondary external displays that should follow the main display’s brightness. You can choose several, independently of **Shortcut Display**. **Sync Brightness to Main Display** turns syncing for your selection on or off. On a new setup with one secondary display, Sidefade selects it automatically. When upgrading from an earlier version, Sidefade carries over your saved display choice.
 
-- Leave **Automatically adjust brightness** enabled on the main display if you want both screens to follow its sensor. Automatic changes always follow the main display. Once a match is confirmed, a new brightness value on the sensor-disabled follower is treated as a manual adjustment and forwarded to the main display. A change to the main display takes priority if both values change together. Sidefade keeps the main sensor enabled as configured by macOS; manual adjustments use the native brightness API just as other brightness controls do.
-- Sidefade temporarily disables the follower's automatic brightness so its own sensor cannot compete. It restores the original setting when sync is disabled or the app quits. It leaves brightness at the last matched level when syncing stops; the restored sensor may then adjust it.
+- Leave **Automatically adjust brightness** enabled on the main display if you want the selected displays to follow its sensor. Manual changes on a selected display also sync to the main display and the rest of the group. A change to the main display takes priority when it happens at the same time.
+- Sidefade temporarily disables automatic brightness on each selected display. It restores a display’s original setting when you deselect it, disable syncing, or quit the app.
 - Native brightness values are compared every 0.1 seconds. Changes sent to the follower are eased at up to 50 updates per second, with a 70ms response time, so it transitions continuously rather than jumping between sampled values. Primary input continues through the native brightness path. Moving goals retarget the same transition, and transitions stop when settled, sync is disabled, the display configuration changes, or the system sleeps. The app uses the regular brightness setter: Apple's private smooth setter returned success but incorrectly set a Studio Display XDR to full brightness during a hardware check. Readbacks confirm a previous write before changes on the follower can be forwarded, preventing feedback and avoiding redundant writes when values match within 0.2 percentage points. Continued slider drags and delayed acknowledgements are handled separately from automatic source changes, with a three-second acknowledgement window. Sidefade cannot distinguish a user adjustment from a brightness change made by another app, so competing controllers should not manage brightness synchronization.
-- Sync pauses while Sidefade has a display off or is switching displays, and during system sleep. It resumes after restoration. Changing which screen is primary restores the former follower's sensor before using it as the source.
+- The remaining selected displays keep syncing while the shortcut display is off. Sync pauses briefly while Sidefade switches displays and resumes after the change. During sleep, sync pauses until the Mac wakes. If a selected display becomes the main display, Sidefade restores its automatic brightness setting before using it as the source.
 - Disable MonitorControl's brightness syncing (or quit it) while Sidefade manages this pair. Two controllers can overwrite each other's changes. Sidefade does not change MonitorControl's settings.
 
 The menu reports the current match or a native-control error. Brightness control uses Apple's private DisplayServices API, rather than DDC or a software overlay. Matching native brightness percentages is not a measurement of equal physical luminance; use the same display preset and matching True Tone settings for a closer visual match. Different panels, HDR content, and presets can still affect perceived brightness.

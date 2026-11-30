@@ -8,6 +8,7 @@ import SidefadeCore
     var writes: [(UInt32, Float)] = []
     var sensorWrites: [(UInt32, Bool)] = []
     var failWrite = false
+    var failingDisplayIDs: Set<UInt32> = []
     var failRestore = false
     var manualWrites: [(UInt32, Float)] = []
     var deferManualWrite = false
@@ -20,7 +21,7 @@ import SidefadeCore
     }
     func setBrightness(_ value: Float, on display: Display) throws {
         if display.isMain { fail("Never write primary brightness") }
-        if failWrite { throw SidefadeError.message("Write failed") }
+        if failWrite || failingDisplayIDs.contains(display.id) { throw SidefadeError.message("Write failed") }
         writes.append((display.id, value))
         if !deferFollowerWrite { values[display.id] = value }
     }
@@ -55,19 +56,112 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
     }
     private var displays: [Display] { [screen(1, main: true), screen(2)] }
 
+    func testMultipleFollowersPropagateManualChangesAndLeaveUnselectedDisplayAlone() throws {
+        let driver = FakeBrightnessDriver()
+        driver.values[3] = 0.4
+        driver.values[4] = 0.9
+        driver.automatic[3] = true
+        driver.automatic[4] = true
+        let attached = displays + [screen(3), screen(4)]
+        let selected: Set<String> = ["screen-2", "screen-3"]
+        let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
+        for _ in 0..<2 { try sync.update(enabled: true, displays: attached, followerUUIDs: selected) }
+        expectEqual(driver.values[2], 0.6)
+        expectEqual(driver.values[3], 0.6)
+        expectEqual(driver.automatic[2], false)
+        expectEqual(driver.automatic[3], false)
+
+        driver.values[3] = 0.3
+        try sync.update(enabled: true, displays: attached, followerUUIDs: selected)
+        expectEqual(driver.values[1], 0.3)
+        expectEqual(driver.values[2], 0.3)
+        expectEqual(driver.values[4], 0.9)
+        expectEqual(driver.automatic[4], true)
+        expectEqual(driver.manualWrites.count, 1)
+    }
+
+    func testOfflineFollowerDoesNotPauseRemainingDisplay() throws {
+        let driver = FakeBrightnessDriver()
+        driver.values[3] = 0.4
+        driver.automatic[3] = true
+        let selected: Set<String> = ["screen-2", "screen-3"]
+        let other = screen(3)
+        let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
+        try sync.update(enabled: true, displays: displays + [other], followerUUIDs: selected)
+        driver.values[1] = 0.8
+        try sync.update(enabled: true, displays: [displays[0], other], followerUUIDs: selected)
+        expectEqual(driver.values[2], 0.6)
+        expectEqual(driver.values[3], 0.8)
+        expectEqual(Set(sync.pending.map(\.uuid)), selected)
+        try sync.update(enabled: true, displays: displays + [other], followerUUIDs: selected)
+        expectEqual(driver.values[2], 0.8)
+    }
+
+    func testSmallPrimaryChangesAreNotMistakenForManualFollowerInput() throws {
+        let driver = FakeBrightnessDriver()
+        driver.values[2] = 0.6
+        let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
+        for level: Float in [0.601, 0.602, 0.603, 0.604] {
+            driver.values[1] = level
+            try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
+        }
+        expectEqual(driver.manualWrites.count, 0)
+        expectEqual(driver.values[1], 0.604)
+        expectEqual(abs((driver.values[2] ?? 0) - 0.604) <= BrightnessSyncController.tolerance, true)
+    }
+
+    func testFailedFollowerDoesNotPreventOtherWritesAndDeselectRestoresItsSensor() throws {
+        let driver = FakeBrightnessDriver()
+        driver.values[3] = 0.4
+        driver.automatic[3] = true
+        driver.failingDisplayIDs = [2]
+        let attached = displays + [screen(3)]
+        let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
+        expectThrows(try sync.update(enabled: true, displays: attached, followerUUIDs: ["screen-2", "screen-3"]))
+        expectEqual(driver.values[3], 0.6)
+        expectEqual(driver.automatic[2], false)
+        driver.values[1] = 0.7
+        try sync.update(enabled: true, displays: attached, followerUUIDs: ["screen-3"])
+        expectEqual(driver.automatic[2], true)
+        expectEqual(driver.automatic[3], false)
+        expectEqual(driver.values[3], 0.7)
+        expectEqual(sync.pending.map(\.uuid), ["screen-3"])
+    }
+
+    func testSavedShortcutAndBrightnessSelectionsAreIndependent() throws {
+        let domain = "sidefade.checks.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: domain) else {
+            throw SidefadeError.message("Could not create test preferences")
+        }
+        defer { defaults.removePersistentDomain(forName: domain) }
+        defaults.set("screen-2", forKey: "targetDisplayUUID")
+        let settings = DisplayPreferences(defaults: defaults)
+        let attached = displays + [screen(3)]
+        settings.migrateSharedTarget()
+        expectEqual(settings.shortcutDisplayUUID, "screen-2")
+        expectEqual(settings.brightnessDisplays(in: attached), ["screen-2"])
+        settings.shortcutDisplayUUID = "screen-3"
+        settings.migrateSharedTarget()
+        expectEqual(settings.brightnessDisplays(in: attached), ["screen-2"])
+        settings.setBrightnessDisplays([])
+        expectEqual(settings.brightnessDisplays(in: displays), [])
+        expectEqual(settings.shortcutDisplayUUID, "screen-3")
+    }
+
     func testAbsoluteMatchingAndDriftCorrection() throws {
         let driver = FakeBrightnessDriver()
         let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.values[2], 0.6)
         driver.values[2] = 0.4 // Follower drifts while primary hasn't changed.
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.values[2], 0.6)
         driver.values[1] = 0.8 // Primary sensor or brightness key changes the source.
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.values[2], 0.8)
         expectEqual(driver.writes.map { $0.0 }, [2, 2, 2])
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.writes.count, 3) // No redundant writes once matched.
     }
 
@@ -75,7 +169,7 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
         let driver = FakeBrightnessDriver()
         let store = MemoryBrightnessStore()
         let sync = try BrightnessSyncController(driver: driver, store: store)
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.automatic[1], true)
         expectEqual(driver.automatic[2], false)
         expectEqual(store.settings, [SavedAmbientSetting(uuid: "screen-2", enabled: true)])
@@ -88,19 +182,19 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
     func testManualFollowerAdjustmentUpdatesPrimaryWithoutChangingSensors() throws {
         let driver = FakeBrightnessDriver()
         let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil) // Confirm own write.
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"]) // Confirm own write.
         driver.values[2] = 0.3
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.values[1], 0.3)
         expectEqual(driver.values[2], 0.3)
         expectEqual(driver.manualWrites.count, 1)
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.manualWrites.count, 1) // No feedback loop.
         expectEqual(driver.automatic[1], true)
         expectEqual(driver.automatic[2], false)
         driver.values[1] = 0.7 // Primary sensor still controls automatic changes.
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.values[2], 0.7)
     }
 
@@ -108,22 +202,22 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
         let driver = FakeBrightnessDriver()
         driver.deferManualWrite = true
         let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         driver.values[2] = 0.3
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.values[2], 0.3)
         expectEqual(driver.manualWrites.count, 1)
         driver.values[2] = 0.4 // Continue dragging before the main display acknowledges.
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.manualWrites.last?.1, 0.4)
         driver.values[1] = 0.3 // Late acknowledgement of the earlier slider position.
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.values[2], 0.4)
         driver.values[1] = 0.4
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.values[2], 0.4)
         expectEqual(driver.manualWrites.count, 2)
     }
@@ -132,12 +226,12 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
         let driver = FakeBrightnessDriver()
         driver.deferFollowerWrite = true
         let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
-        for _ in 0..<4 { try sync.update(enabled: true, displays: displays, preferredUUID: nil) }
+        for _ in 0..<4 { try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"]) }
         expectEqual(driver.values[1], 0.6)
         expectEqual(driver.values[2], 0.35)
         expectEqual(driver.manualWrites.count, 0)
         driver.values[2] = 0.6
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.manualWrites.count, 0)
     }
 
@@ -145,16 +239,16 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
         let driver = FakeBrightnessDriver()
         driver.deferFollowerWrite = true
         let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         // Intermediate values from our own animation must not become manual inputs.
         for value: Float in [0.4, 0.45, 0.5, 0.55, 0.6] {
             driver.values[2] = value
-            try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+            try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         }
         expectEqual(driver.manualWrites.count, 0)
         expectEqual(driver.values[1], 0.6)
         driver.values[2] = 0.58 // A real manual change after the animation is confirmed.
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.manualWrites.last?.1, 0.58)
     }
 
@@ -162,26 +256,26 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
         let driver = FakeBrightnessDriver()
         driver.deferManualWrite = true
         let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         driver.values[2] = 0.3
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
-        for _ in 0..<15 { try sync.update(enabled: true, displays: displays, preferredUUID: nil) }
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
+        for _ in 0..<15 { try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"]) }
         expectEqual(driver.values[2], 0.3)
         expectEqual(driver.manualWrites.count, 1)
         driver.values[1] = 0.3
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.values[2], 0.3)
     }
 
     func testReenabledFollowerSensorIsNeverForwardedAsManualInput() throws {
         let driver = FakeBrightnessDriver()
         let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         driver.automatic[2] = true
         driver.values[2] = 0.2
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.manualWrites.count, 0)
         expectEqual(driver.values[1], 0.6)
         expectEqual(driver.values[2], 0.6)
@@ -191,7 +285,7 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
         let driver = FakeBrightnessDriver()
         driver.automatic[2] = false
         let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         try sync.stop(displays: displays)
         expectEqual(driver.automatic[2], false)
         expectEqual(driver.sensorWrites.count, 0)
@@ -202,7 +296,7 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
         let store = MemoryBrightnessStore()
         store.failSave = true
         let sync = try BrightnessSyncController(driver: driver, store: store)
-        expectThrows(try sync.update(enabled: true, displays: displays, preferredUUID: nil))
+        expectThrows(try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"]))
         expectEqual(driver.writes.count, 0)
         expectEqual(driver.sensorWrites.count, 0)
     }
@@ -212,7 +306,7 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
             let driver = FakeBrightnessDriver()
             driver.values[1] = value
             let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
-            expectThrows(try sync.update(enabled: true, displays: displays, preferredUUID: nil))
+            expectThrows(try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"]))
             expectEqual(driver.writes.count, 0)
             expectEqual(driver.sensorWrites.count, 0)
         }
@@ -221,10 +315,10 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
     func testPausedAndMissingFollowerNeverReceiveWrites() throws {
         let driver = FakeBrightnessDriver()
         let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil, paused: true)
-        try sync.update(enabled: true, displays: [displays[0]], preferredUUID: nil)
-        try sync.update(enabled: true, displays: displays, preferredUUID: "unplugged")
-        try sync.update(enabled: true, displays: [screen(1, main: true, mirrored: true), screen(2)], preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"], paused: true)
+        try sync.update(enabled: true, displays: [displays[0]], followerUUIDs: ["screen-2"])
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["unplugged"])
+        try sync.update(enabled: true, displays: [screen(1, main: true, mirrored: true), screen(2)], followerUUIDs: ["screen-2"])
         expectEqual(driver.writes.count, 0)
         expectEqual(driver.sensorWrites.count, 0)
     }
@@ -233,11 +327,11 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
         let driver = FakeBrightnessDriver()
         let store = MemoryBrightnessStore()
         let sync = try BrightnessSyncController(driver: driver, store: store)
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         let relaunched = try BrightnessSyncController(driver: driver, store: store)
-        try relaunched.update(enabled: true, displays: displays, preferredUUID: nil)
+        try relaunched.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(store.settings.first?.enabled, true) // Don't overwrite with current false.
-        try relaunched.update(enabled: false, displays: displays, preferredUUID: nil)
+        try relaunched.update(enabled: false, displays: displays, followerUUIDs: ["screen-2"])
         expectEqual(driver.automatic[2], true)
         expectEqual(store.settings, [])
     }
@@ -246,7 +340,7 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
         let driver = FakeBrightnessDriver()
         let store = MemoryBrightnessStore()
         let sync = try BrightnessSyncController(driver: driver, store: store)
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         try sync.stop(displays: [displays[0]]) // Unplugged monitor remains recoverable.
         expectEqual(store.settings.count, 1)
         let reconnected = Display(id: 9, uuid: "screen-2", name: "Studio Display", isMain: false,
@@ -260,11 +354,11 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
     func testPrimaryChangeRestoresNewPrimarySensorBeforeReadingIt() throws {
         let driver = FakeBrightnessDriver()
         let sync = try BrightnessSyncController(driver: driver, store: MemoryBrightnessStore())
-        try sync.update(enabled: true, displays: displays, preferredUUID: nil)
+        try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"])
         driver.events = []
         driver.values[2] = 0.75
         let changed = [screen(1), screen(2, main: true)]
-        try sync.update(enabled: true, displays: changed, preferredUUID: "screen-1")
+        try sync.update(enabled: true, displays: changed, followerUUIDs: ["screen-1"])
         expectEqual(driver.events.first, "auto-2-true")
         expectEqual(driver.writes.last?.0, 1)
         expectEqual(driver.automatic[2], true)
@@ -275,7 +369,7 @@ private final class MemoryBrightnessStore: BrightnessRecoveryStoring {
         let store = MemoryBrightnessStore()
         let sync = try BrightnessSyncController(driver: driver, store: store)
         driver.failWrite = true
-        expectThrows(try sync.update(enabled: true, displays: displays, preferredUUID: nil))
+        expectThrows(try sync.update(enabled: true, displays: displays, followerUUIDs: ["screen-2"]))
         expectEqual(store.settings.count, 1)
         driver.failRestore = true
         expectThrows(try sync.stop(displays: displays))

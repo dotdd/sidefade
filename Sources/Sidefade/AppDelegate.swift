@@ -6,6 +6,7 @@ import Sparkle
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let controller: DisplaySwitchController
     private let brightnessSync: BrightnessSyncController
+    private let displayPreferences = DisplayPreferences()
     private var statusItem: NSStatusItem!
     private var hotKeys: HotKeys!
     private var timer: Timer?
@@ -19,9 +20,6 @@ import Sparkle
     private var loginItemBusy = false
     private var updaterController: SPUStandardUpdaterController?
     private let smokeTest: Bool
-    private var preferredUUID: String? {
-        UserDefaults.standard.string(forKey: "targetDisplayUUID")
-    }
     private var brightnessEnabled: Bool {
         UserDefaults.standard.object(forKey: "brightnessSyncEnabled") as? Bool ?? true
     }
@@ -68,6 +66,7 @@ import Sparkle
             Task { @MainActor in self?.checkSafety() }
         }
         if !smokeTest {
+            displayPreferences.migrateSharedTarget()
             let poll = Timer(timeInterval: BrightnessSyncController.pollingInterval, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.updateBrightness() }
             }
@@ -84,6 +83,11 @@ import Sparkle
                 print("Menu bar ready")
                 for item in statusItem.menu?.items ?? [] where !item.isSeparatorItem {
                     print("\(item.isEnabled ? "enabled" : "disabled"): \(item.title)")
+                    if item.title == "Shortcut Display" || item.title == "Brightness Sync Displays" {
+                        for choice in item.submenu?.items ?? [] where !choice.isSeparatorItem {
+                            print("  \(choice.state == .on ? "selected" : "unselected"): \(choice.title)")
+                        }
+                    }
                 }
                 print("About dialog title: \(aboutTitle)")
                 NSApp.terminate(nil)
@@ -116,9 +120,10 @@ import Sparkle
         let displays: [Display]
         do { displays = try controller.driver.activeDisplays() }
         catch { displays = []; lastError = error.localizedDescription }
-        let target = DisplayPolicy.target(in: displays, preferredUUID: preferredUUID)
+        let shortcutUUID = displayPreferences.shortcutDisplayUUID
+        let target = DisplayPolicy.target(in: displays, preferredUUID: shortcutUUID)
         let description = controller.recovery.map { "\($0.target.name) · Off" }
-            ?? target?.label ?? "Choose a target display below"
+            ?? target?.label ?? "Choose a shortcut display below"
         let subtitle = item(description)
         subtitle.isEnabled = false
         menu.addItem(subtitle)
@@ -134,18 +139,18 @@ import Sparkle
         restore.isEnabled = isOff && !performing
         menu.addItem(restore)
 
-        let targets = item("Target Display")
+        let targets = item("Shortcut Display")
         let choices = NSMenu()
         choices.autoenablesItems = false
         let automatic = item("Automatic (One Secondary Display)", action: #selector(selectAutomatic))
-        automatic.state = preferredUUID == nil ? .on : .off
+        automatic.state = shortcutUUID == nil ? .on : .off
         automatic.isEnabled = !isOff && !performing
         choices.addItem(automatic)
         choices.addItem(.separator())
         for display in displays {
             let choice = item(display.label, action: #selector(selectDisplay(_:)))
             choice.representedObject = display.uuid
-            choice.state = preferredUUID == display.uuid ? .on : .off
+            choice.state = shortcutUUID == display.uuid ? .on : .off
             choice.isEnabled = !display.isMain && !display.isBuiltIn && !isOff && !performing
             choices.addItem(choice)
         }
@@ -157,6 +162,7 @@ import Sparkle
         sync.state = brightnessEnabled ? .on : .off
         sync.isEnabled = (brightnessSync.isSupported || brightnessEnabled) && !performing
         menu.addItem(sync)
+        menu.addItem(brightnessDisplaysItem(displays: displays))
         let syncStatus = item(brightnessError ?? brightnessSync.status)
         syncStatus.isEnabled = false
         syncStatus.toolTip = brightnessSync.status
@@ -206,7 +212,7 @@ import Sparkle
     private func toggle() {
         if controller.recovery != nil { restore(); return }
         perform {
-            try await self.controller.turnOff(preferredUUID: self.preferredUUID)
+            try await self.controller.turnOff(preferredUUID: self.displayPreferences.shortcutDisplayUUID)
         }
     }
 
@@ -237,10 +243,11 @@ import Sparkle
         guard !smokeTest else { return }
         brightnessError = nil
         do {
-            let displays = try controller.driver.activeDisplays()
+            let offUUID = controller.recovery?.target.uuid
+            let displays = try controller.driver.activeDisplays().filter { $0.uuid != offUUID }
             try brightnessSync.update(enabled: brightnessEnabled, displays: displays,
-                                      preferredUUID: preferredUUID,
-                                      paused: sleeping || performing || controller.recovery != nil)
+                                      followerUUIDs: brightnessSelection(in: displays),
+                                      paused: sleeping || performing)
         } catch {
             // Background failures remain visible in the menu, without repeated alerts.
             brightnessError = "Brightness sync: \(error.localizedDescription)"
@@ -254,6 +261,44 @@ import Sparkle
         UserDefaults.standard.set(!brightnessEnabled, forKey: "brightnessSyncEnabled")
         updateBrightness()
         refreshMenu()
+    }
+
+    private func brightnessDisplaysItem(displays: [Display]) -> NSMenuItem {
+        let settings = item("Brightness Sync Displays")
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        let selected = brightnessSelection(in: displays)
+        let secondaryDisplays = displays.filter { !$0.isMain && !$0.isBuiltIn }
+        for display in secondaryDisplays {
+            let choice = item(display.label, action: #selector(toggleBrightnessDisplay(_:)))
+            choice.representedObject = display.uuid
+            choice.state = selected.contains(display.uuid) ? .on : .off
+            choice.isEnabled = !performing && display.uuid != controller.recovery?.target.uuid
+                && (try? DisplayPolicy.validate(display, among: displays)) != nil
+            menu.addItem(choice)
+        }
+        if secondaryDisplays.isEmpty {
+            let empty = item("No secondary displays connected")
+            empty.isEnabled = false
+            menu.addItem(empty)
+        }
+        settings.submenu = menu
+        return settings
+    }
+
+    @objc private func toggleBrightnessDisplay(_ sender: NSMenuItem) {
+        guard let uuid = sender.representedObject as? String,
+              let displays = try? controller.driver.activeDisplays() else { return }
+        var selected = brightnessSelection(in: displays)
+        if selected.remove(uuid) == nil { selected.insert(uuid) }
+        displayPreferences.setBrightnessDisplays(selected)
+        updateBrightness()
+        refreshMenu()
+    }
+
+    private func brightnessSelection(in displays: [Display]) -> Set<String> {
+        displayPreferences.brightnessDisplays(in: controller.recovery?.layout ?? displays,
+                                              rememberDefault: !smokeTest && !sleeping && !performing)
     }
 
     private func checkSafety() {
@@ -270,15 +315,13 @@ import Sparkle
     @objc private func toggleAction() { toggle() }
     @objc private func restoreAction() { restore() }
     @objc private func selectAutomatic() {
-        UserDefaults.standard.removeObject(forKey: "targetDisplayUUID")
-        updateBrightness()
+        displayPreferences.shortcutDisplayUUID = nil
         refreshMenu()
     }
     @objc private func selectDisplay(_ sender: NSMenuItem) {
         if let uuid = sender.representedObject as? String {
-            UserDefaults.standard.set(uuid, forKey: "targetDisplayUUID")
+            displayPreferences.shortcutDisplayUUID = uuid
         }
-        updateBrightness()
         refreshMenu()
     }
     @objc private func quit() { NSApp.terminate(nil) }
@@ -329,7 +372,7 @@ import Sparkle
     @objc private func about() {
         let alert = NSAlert()
         alert.messageText = aboutTitle
-        alert.informativeText = "⌃⌘B — Toggle the target display\n⌃⌘R — Restore the display\n\nSidefade automatically selects a single secondary external display. With more than one, choose a display in Target Display.\n\nThe target display follows the main display’s brightness. Sidefade restores the target display and its original automatic brightness setting when you quit.\n\nSidefade uses private macOS display APIs. Windows may move to your main display when a display disconnects. API support can change with macOS updates."
+        alert.informativeText = "⌃⌘B — Toggle the shortcut display\n⌃⌘R — Restore the display\n\nUse Shortcut Display to choose one screen for the shortcut. Use Brightness Sync Displays to choose which screens follow the main display’s brightness.\n\nSidefade restores the shortcut display and each selected display’s original automatic brightness setting when you quit."
         alert.addButton(withTitle: "Done")
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()

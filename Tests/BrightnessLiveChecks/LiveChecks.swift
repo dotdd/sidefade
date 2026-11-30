@@ -17,8 +17,13 @@ import SidefadeCore
             }
             let displays = try displayDriver.activeDisplays()
             guard let primary = displays.first(where: \.isMain),
-                  let follower = DisplayPolicy.target(in: displays, preferredUUID: nil) else {
+                  let follower = DisplayPolicy.target(in: displays, preferredUUID: nil),
+                  let defaults = UserDefaults(suiteName: "local.sidefade.app") else {
                 throw SidefadeError.message("This check needs one main display and one secondary external display.")
+            }
+            let selection = DisplayPreferences(defaults: defaults).brightnessDisplays(in: displays, rememberDefault: false)
+            guard selection == [follower.uuid] else {
+                throw SidefadeError.message("Select the secondary display in Sidefade’s Brightness Sync Displays menu before running this check.")
             }
             let original = try brightness.brightness(of: primary)
             guard try brightness.automaticBrightness(of: primary) == true,

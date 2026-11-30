@@ -1,8 +1,7 @@
-# Sidefade 0.6.0
+# Sidefade 0.7.0
 
-- Sidefade automatically selects your secondary external display in either orientation. If you have more than one, choose one under **Target Display**.
-- **About Sidefade** shows the installed version.
-- Use **Check for Updates…** to check for a release, or turn on **Automatically Install Updates** to check in the background and install signed updates when you quit Sidefade.
-- The README now credits Lunar and MonitorControl for inspiring Sidefade.
+- Select multiple screens under **Brightness Sync Displays**. They follow the main display’s brightness, and a manual change on any synced screen applies to the whole group.
+- Use **Shortcut Display** to pick the one display that **Control–Command–B** turns off and back on. Other selected displays keep syncing while that screen is off.
+- Sidefade carries over your saved display choice when you upgrade. A display’s original automatic brightness setting returns when you remove it from the sync group.
 
-This is the first version with in-app updates. Install it once from GitHub Releases to receive future updates in Sidefade.
+If you’re already running Sidefade 0.6.0, choose **Check for Updates…** in the menu bar to install this release.
