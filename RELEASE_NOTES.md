@@ -1,5 +1,4 @@
-# Sidefade 0.9.1
+# Sidefade 0.9.2
 
-**About Sidefade** now shows **What’s New** for the installed version. **Latest Release** opens the newest published release and its notes.
-
-The new **GitHub** button opens the Sidefade repository.
+- **Latest Release** is now a button in **About Sidefade** that opens the latest GitHub release.
+- Fixed **What’s New** text contrast in Dark Mode.

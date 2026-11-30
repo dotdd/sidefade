@@ -504,9 +504,10 @@ import Sparkle
         let text = rendered.map { NSAttributedString($0) } ?? NSAttributedString(string: notes)
         textView.textStorage?.setAttributedString(text)
         textView.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        textView.textColor = .labelColor
 
         let latest = NSButton(title: L10n.text("Latest Release"), target: self, action: #selector(openLatestRelease))
-        latest.bezelStyle = .inline
+        latest.bezelStyle = .rounded
         let section = NSStackView(views: [heading, scrollView, latest])
         section.orientation = .vertical
         section.alignment = .leading
