@@ -4,8 +4,9 @@ import Foundation
     var isSupported: Bool { get }
     func brightness(of display: Display) throws -> Float
     func setBrightness(_ value: Float, on display: Display) throws
-    func forwardManualBrightness(_ value: Float, to primary: Display) throws
+    func forwardManualBrightness(_ value: Float, to source: Display) throws
     func cancelBrightnessTransitions()
+    func supportsAutomaticBrightness(of display: Display) throws -> Bool
     /// nil means the display has no ambient-light control.
     func automaticBrightness(of display: Display) throws -> Bool?
     func setAutomaticBrightness(_ enabled: Bool, on display: Display) throws
@@ -13,6 +14,9 @@ import Foundation
 
 public extension BrightnessDriving {
     func cancelBrightnessTransitions() {}
+    func supportsAutomaticBrightness(of display: Display) throws -> Bool {
+        try automaticBrightness(of: display) != nil
+    }
 }
 
 public struct SavedAmbientSetting: Codable, Equatable {
@@ -46,7 +50,7 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
     }
 }
 
-/// Syncs selected non-primary external displays to the main display's brightness. After a follower
+/// Syncs selected displays to the brightness source. After a follower
 /// matches, a manual change on it can set a new brightness for the whole group.
 @MainActor public final class BrightnessSyncController {
     private struct PendingManualChange {
@@ -74,17 +78,28 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
         pending = try store.load()
     }
 
-    public func update(enabled: Bool, displays: [Display], followerUUIDs: Set<String>, paused: Bool = false) throws {
+    public func sourceDisplays(in displays: [Display]) -> [Display] {
+        displays.filter(supportsSource)
+    }
+
+    private func supportsSource(_ display: Display) -> Bool {
+        (try? driver.supportsAutomaticBrightness(of: display)) == true
+    }
+
+    public func update(enabled: Bool, displays: [Display], followerUUIDs: Set<String>,
+                       sourceUUID: String? = nil, paused: Bool = false) throws {
         do {
             if !enabled { try stop(displays: displays); return }
             if paused { resetTracking(); status = "Brightness sync paused"; return }
             guard driver.isSupported else {
                 throw SidefadeError.message("Native brightness control is unavailable on this Mac.")
             }
-            let source = displays.first(where: \.isMain)
-            let followers = source == nil ? [] : displays.filter { display in
-                followerUUIDs.contains(display.uuid) && (try? DisplayPolicy.validate(display, among: displays)) != nil
-            }
+            let candidate = DisplayPolicy.brightnessSource(in: displays, preferredUUID: sourceUUID)
+            let mirrored = displays.contains(where: \.isMirrored)
+            let source = mirrored ? nil : candidate.flatMap { supportsSource($0) ? $0 : nil }
+            let followers = source.map { source in
+                displays.filter { $0.uuid != source.uuid && followerUUIDs.contains($0.uuid) }
+            } ?? []
             let activeIDs = Dictionary(uniqueKeysWithValues: followers.map { ($0.uuid, $0.id) })
             if sourceIdentity?.uuid != source?.uuid || sourceIdentity?.id != source?.id || followerIDs != activeIDs {
                 resetTracking()
@@ -92,15 +107,22 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
                 followerIDs = activeIDs
             }
 
-            // Restore each deselected sensor, especially when a follower becomes the main display.
+            // A follower that becomes the source must regain its original sensor setting first.
             let restorationErrors = restoreSensors(displays: displays, keeping: Set(activeIDs.keys))
             if let source, let error = restorationErrors.first(where: { $0.uuid == source.uuid })?.error {
                 throw error
             }
             var firstError = restorationErrors.first?.error
-            guard let source, !followers.isEmpty else {
+            guard let source else {
                 if let firstError { throw firstError }
-                status = followerUUIDs.isEmpty ? "Choose displays to sync" : "Waiting for displays to sync"
+                if mirrored { status = "Paused · Display mirroring is on" }
+                else if sourceUUID == nil && candidate != nil { status = "Choose a brightness source" }
+                else { status = "Paused · Source display unavailable" }
+                return
+            }
+            guard !followers.isEmpty else {
+                if let firstError { throw firstError }
+                status = followerUUIDs.subtracting([source.uuid]).isEmpty ? "Choose displays to sync" : "Waiting for displays to sync"
                 return
             }
 
@@ -190,7 +212,7 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
                 return current
             }
             if abs(origin.value - manual.value) > Self.tolerance {
-                // Continue a slider drag on the initiating display while the primary settles.
+                // Continue a slider drag on the initiating display while the source settles.
                 return try forwardManual(origin.value, from: origin.display, to: source)
             }
             if abs(current - manual.value) <= Self.tolerance {
@@ -200,14 +222,14 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
             if manual.retries > 0 {
                 manual.retries -= 1
                 pendingManual = manual
-                status = "Waiting for main display to confirm manual brightness"
+                status = "Waiting for the source to confirm manual brightness"
                 return nil
             }
             pendingManual = nil
-            throw SidefadeError.message("The main display did not confirm the manual brightness change.")
+            throw SidefadeError.message("\(source.name) did not confirm the manual brightness change.")
         }
 
-        // The primary wins if it changed during this sample. Otherwise a previously
+        // The source wins if it changed during this sample. Otherwise a previously
         // matched follower can start a new manual change for the group.
         if let previousSource, abs(previousSource - current) <= Self.tolerance,
            let changed = samples.first(where: {

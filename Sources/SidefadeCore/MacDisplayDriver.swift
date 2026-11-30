@@ -67,57 +67,80 @@ import Darwin
         return Array(ids.prefix(Int(count)))
     }
 
-    public func disable(_ display: Display) async throws {
-        // Recheck immediately before submitting, in case a cable was unplugged.
+    public func disable(_ displays: [Display]) async throws {
+        // Resolve the whole group again before submitting the configuration.
         let active = try activeDisplays()
-        guard let current = active.first(where: { $0.uuid == display.uuid }) else {
-            throw SidefadeError.message("The selected display disconnected before switching.")
+        let savedIDs = Dictionary(uniqueKeysWithValues: displays.map { ($0.uuid, $0.id) })
+        let targets = active.filter { savedIDs[$0.uuid] == $0.id }
+        guard !targets.isEmpty, targets.count == displays.count else {
+            throw SidefadeError.message("The selected displays changed before switching. Try again with your current setup.")
         }
-        try DisplayPolicy.validate(current, among: active)
-        try setEnabled(current.id, false)
-        try await waitForActive(uuid: display.uuid, enabled: false)
+        for target in targets { try DisplayPolicy.validate(target, among: active) }
+        try setEnabled(targets.map(\.id), false)
+        try await waitForActive(uuids: Set(savedIDs.keys), enabled: false)
     }
 
     public func restore(_ record: RecoveryRecord) async throws {
-        let active = try activeDisplays()
-        if !active.contains(where: { $0.uuid == record.target.uuid }) {
-            let ids = try allIDs()
-            let matchingID = ids.first { uuid(for: $0) == record.target.uuid }
-            // Disabled displays can lose their UUID. Their cached ID is only meaningful this boot.
-            let cachedID = record.bootSession != "unknown" && record.bootSession == bootSession
-                && ids.contains(record.target.id) && CGDisplayIsActive(record.target.id) == 0
-                ? record.target.id : nil
-            guard let id = matchingID ?? cachedID else {
-                throw SidefadeError.message("The display is not available to reconnect. Check its cable, then try Restore Display again.")
+        var failures: [String] = []
+        for target in record.targets {
+            do {
+                try await reconnect(target, from: record)
+            } catch {
+                // Keep restoring the rest of the group even if a display has been unplugged.
+                failures.append("\(target.name) (\(error.localizedDescription))")
             }
-            try setEnabled(id, true)
-            try await waitForActive(uuid: record.target.uuid, enabled: true)
+        }
+        guard failures.isEmpty else {
+            throw SidefadeError.message("Couldn’t reconnect \(failures.joined(separator: ", ")). Check the display cables and try Restore Displays again.")
         }
         try restoreLayout(record.layout)
     }
 
-    private func setEnabled(_ id: UInt32, _ enabled: Bool) throws {
+    private func reconnect(_ target: Display, from record: RecoveryRecord) async throws {
+        if try activeDisplays().contains(where: { $0.uuid == target.uuid }) { return }
+        let ids = try allIDs()
+        let matchingID = ids.first { uuid(for: $0) == target.uuid }
+        // Disabled displays can lose their UUID. Their cached ID is only meaningful this boot.
+        let knownUUIDs = Set(record.layout.map(\.uuid))
+        let cachedUUID = ids.contains(target.id) ? uuid(for: target.id) : nil
+        let cachedID = record.bootSession != "unknown" && record.bootSession == bootSession
+            && ids.contains(target.id) && CGDisplayIsActive(target.id) == 0
+            && (cachedUUID.map { !knownUUIDs.contains($0) } ?? true) ? target.id : nil
+        guard let id = matchingID ?? cachedID else {
+            throw SidefadeError.message("Display unavailable")
+        }
+        try setEnabled([id], true)
+        try await waitForActive(uuids: [target.uuid], enabled: true)
+    }
+
+    private func setEnabled(_ ids: [UInt32], _ enabled: Bool) throws {
         guard let configureEnabled else { throw apiError("Load display switching API", -1) }
         var configuration: CGDisplayConfigRef?
         let begin = CGBeginDisplayConfiguration(&configuration)
         guard begin == .success, let configuration else { throw apiError("Begin display configuration", begin.rawValue) }
-        let result = configureEnabled(configuration, id, enabled)
-        guard result == 0 else {
-            CGCancelDisplayConfiguration(configuration)
-            throw apiError(enabled ? "Reconnect display" : "Disconnect display", result)
+        for id in ids {
+            guard enabled || (CGDisplayIsMain(id) == 0 && CGDisplayIsBuiltin(id) == 0) else {
+                CGCancelDisplayConfiguration(configuration)
+                throw SidefadeError.message("The main or built-in display changed before switching. Try again with your current setup.")
+            }
+            let result = configureEnabled(configuration, id, enabled)
+            guard result == 0 else {
+                CGCancelDisplayConfiguration(configuration)
+                throw apiError(enabled ? "Reconnect display" : "Disconnect display", result)
+            }
         }
         // Never write the permanent macOS display configuration.
         let complete = CGCompleteDisplayConfiguration(configuration, .forSession)
         guard complete == .success else { throw apiError("Apply display configuration", complete.rawValue) }
     }
 
-    private func waitForActive(uuid: String, enabled: Bool) async throws {
+    private func waitForActive(uuids: Set<String>, enabled: Bool) async throws {
         for _ in 0..<30 {
-            let present = try activeDisplays().contains { $0.uuid == uuid }
-            if present == enabled { return }
+            let active = Set(try activeDisplays().map(\.uuid))
+            if enabled ? uuids.isSubset(of: active) : uuids.isDisjoint(with: active) { return }
             try await Task.sleep(nanoseconds: 100_000_000)
         }
-        throw SidefadeError.message("macOS did not confirm that the display \(enabled ? "reconnected" : "disconnected").")
+        throw SidefadeError.message("macOS did not confirm that the selected displays \(enabled ? "reconnected" : "disconnected").")
     }
 
     private func restoreLayout(_ layout: [Display]) throws {

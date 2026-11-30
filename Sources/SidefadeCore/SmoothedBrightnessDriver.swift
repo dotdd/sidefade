@@ -29,6 +29,9 @@ import Foundation
         return try driver.brightness(of: display)
     }
 
+    public func supportsAutomaticBrightness(of display: Display) throws -> Bool {
+        try driver.supportsAutomaticBrightness(of: display)
+    }
     public func automaticBrightness(of display: Display) throws -> Bool? {
         try driver.automaticBrightness(of: display)
     }
@@ -38,9 +41,9 @@ import Foundation
     public func setBrightness(_ value: Float, on display: Display) throws {
         try enqueue(value, on: display)
     }
-    public func forwardManualBrightness(_ value: Float, to primary: Display) throws {
-        // Preserve native primary input handling; only animate the following display.
-        try driver.forwardManualBrightness(value, to: primary)
+    public func forwardManualBrightness(_ value: Float, to source: Display) throws {
+        // Forward manual input immediately so the source can acknowledge it.
+        try driver.forwardManualBrightness(value, to: source)
     }
 
     public func cancelBrightnessTransitions() {

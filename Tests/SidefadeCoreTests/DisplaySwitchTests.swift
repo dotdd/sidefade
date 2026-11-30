@@ -14,8 +14,8 @@ private func screen(_ id: UInt32, main: Bool = false, portrait: Bool = false,
         let file = directory.appendingPathComponent("recovery.json")
         let store = FileRecoveryStore(url: file)
         expectNil(try store.load())
-        let target = screen(2, portrait: true)
-        let record = RecoveryRecord(target: target, layout: [screen(1, main: true), target], bootSession: "boot")
+        let targets = [screen(2, portrait: true), screen(3)]
+        let record = RecoveryRecord(targets: targets, layout: [screen(1, main: true)] + targets, bootSession: "boot")
         try store.save(record)
         expectEqual(try store.load(), record)
         try Data("invalid json".utf8).write(to: file)
@@ -25,28 +25,51 @@ private func screen(_ id: UInt32, main: Bool = false, portrait: Bool = false,
         try store.clear()
     }
 
-    func testDetectsOnlySecondaryExternalDisplayRegardlessOfOrientation() {
+    func testReadLegacySingleDisplayRecovery() throws {
+        struct LegacyRecord: Encodable {
+            let target: Display
+            let layout: [Display]
+            let bootSession: String
+        }
+        let target = screen(2)
+        let layout = [screen(1, main: true), target]
+        let data = try JSONEncoder().encode(LegacyRecord(target: target, layout: layout, bootSession: "boot"))
+        let record = try JSONDecoder().decode(RecoveryRecord.self, from: data)
+        expectEqual(record, RecoveryRecord(targets: [target], layout: layout, bootSession: "boot"))
+    }
+
+    func testDetectsSingleExternalDisplayRegardlessOfOrientation() {
         let primary = screen(1, main: true)
         let builtIn = screen(3, builtin: true)
         for portrait in [false, true] {
-            let secondary = screen(2, portrait: portrait)
-            expectEqual(DisplayPolicy.target(in: [primary, secondary], preferredUUID: nil), secondary)
-            expectEqual(DisplayPolicy.target(in: [primary, builtIn, secondary], preferredUUID: nil), secondary)
+            let external = screen(2, portrait: portrait)
+            expectEqual(DisplayPolicy.shortcutTargets(in: [primary, external], selection: .automatic), [external])
+            expectEqual(DisplayPolicy.shortcutTargets(in: [primary, builtIn, external], selection: .automatic), [external])
         }
-        expectNil(DisplayPolicy.target(in: [primary, builtIn], preferredUUID: nil))
+        expectEqual(DisplayPolicy.shortcutTargets(in: [primary, builtIn], selection: .automatic), [])
     }
 
     func testMissingSavedDisplayNeverFallsBackToAnotherMonitor() {
-        expectNil(DisplayPolicy.target(in: [screen(2, portrait: true)], preferredUUID: "unplugged"))
+        let displays = [screen(1, main: true), screen(2)]
+        expectEqual(DisplayPolicy.shortcutTargets(in: displays, selection: .selected(["unplugged"])), [])
+        expectEqual(DisplayPolicy.shortcutTargets(in: displays, selection: .selected([])), [])
     }
 
-    func testMultipleSecondaryDisplaysRequireExplicitSelection() {
+    func testMultipleExternalDisplaysUseDynamicAllOrCustomSelection() {
+        let primary = screen(1, main: true)
         let portrait = screen(2, portrait: true)
         let landscape = screen(3)
-        let displays = [screen(1, main: true), portrait, landscape]
-        expectNil(DisplayPolicy.target(in: displays, preferredUUID: nil))
-        expectEqual(DisplayPolicy.target(in: displays, preferredUUID: landscape.uuid), landscape)
-        expectEqual(DisplayPolicy.target(in: displays, preferredUUID: portrait.uuid), portrait)
+        let builtIn = screen(4, builtin: true)
+        let displays = [primary, portrait, landscape, builtIn]
+        let selection = ShortcutDisplaySelection.selected([portrait.uuid, landscape.uuid, primary.uuid, builtIn.uuid])
+        expectEqual(DisplayPolicy.shortcutTargets(in: displays, selection: .automatic), [])
+        expectEqual(DisplayPolicy.shortcutTargets(in: displays, selection: selection), [portrait, landscape])
+        let replacement = screen(5)
+        let newSetup = [primary, portrait, builtIn, replacement]
+        expectEqual(DisplayPolicy.shortcutTargets(in: newSetup, selection: selection), [portrait])
+        expectEqual(DisplayPolicy.shortcutTargets(in: newSetup, selection: .all), [portrait, replacement])
+        let newPrimary = screen(2, main: true)
+        expectEqual(DisplayPolicy.shortcutTargets(in: [newPrimary, landscape, builtIn], selection: selection), [landscape])
     }
 
     func testMainBuiltInOnlyAndMirroredDisplaysAreProtected() {
@@ -88,11 +111,13 @@ private final class MemoryStore: RecoveryStoring {
     var restoreCalls = 0
     var beforeDisable: (() -> Void)?
     func activeDisplays() throws -> [Display] { displays }
-    func disable(_ display: Display) async throws {
+    func disable(_ targets: [Display]) async throws {
         disableCalls += 1
         beforeDisable?()
-        displays.removeAll { $0.uuid == display.uuid }
-        if failDisable { throw SidefadeError.message("Partially applied change") }
+        for target in targets {
+            displays.removeAll { $0.uuid == target.uuid }
+            if failDisable { throw SidefadeError.message("Partially applied change") }
+        }
     }
     func restore(_ record: RecoveryRecord) async throws {
         restoreCalls += 1
@@ -104,16 +129,18 @@ private final class MemoryStore: RecoveryStoring {
 @MainActor final class ControllerTests {
     @MainActor func testJournalWrittenBeforeDisplayChangesAndRemovedAfterRestore() async throws {
         let driver = FakeDriver()
+        driver.displays.append(screen(3))
+        let layout = driver.displays
         let store = MemoryStore()
         let controller = try DisplaySwitchController(driver: driver, store: store)
-        driver.beforeDisable = { expectNotNil(store.record) }
-        try await controller.turnOff(preferredUUID: nil)
-        expectEqual(controller.recovery?.target.uuid, "display-2")
-        expectEqual(driver.displays.count, 1)
+        driver.beforeDisable = { expectEqual(store.record?.targets.map(\.uuid), ["display-2", "display-3"]) }
+        try await controller.turnOff(selection: .all)
+        expectEqual(driver.disableCalls, 1)
+        expectEqual(driver.displays, [screen(1, main: true)])
         try await controller.restore()
         expectNil(store.record)
         expectNil(controller.recovery)
-        expectEqual(driver.displays.count, 2)
+        expectEqual(driver.displays, layout)
     }
 
     @MainActor func testCannotDisableIfRecoveryCannotBeSaved() async throws {
@@ -121,7 +148,7 @@ private final class MemoryStore: RecoveryStoring {
         let store = MemoryStore()
         store.failSave = true
         let controller = try DisplaySwitchController(driver: driver, store: store)
-        do { try await controller.turnOff(preferredUUID: nil); fail("Expected error") }
+        do { try await controller.turnOff(selection: .automatic); fail("Expected error") }
         catch { }
         expectEqual(driver.disableCalls, 0)
         expectNil(controller.recovery)
@@ -129,39 +156,43 @@ private final class MemoryStore: RecoveryStoring {
 
     @MainActor func testPartialDisableFailureRollsBack() async throws {
         let driver = FakeDriver()
+        driver.displays.append(screen(3))
+        let layout = driver.displays
         driver.failDisable = true
         let store = MemoryStore()
         let controller = try DisplaySwitchController(driver: driver, store: store)
-        do { try await controller.turnOff(preferredUUID: nil); fail("Expected error") }
+        do { try await controller.turnOff(selection: .all); fail("Expected error") }
         catch { }
         expectEqual(driver.restoreCalls, 1)
-        expectEqual(driver.displays.count, 2)
+        expectEqual(driver.displays, layout)
         expectNil(store.record)
     }
 
     @MainActor func testFailedRollbackRetainsRecoveryForRelaunch() async throws {
         let driver = FakeDriver()
+        driver.displays.append(screen(3))
+        let layout = driver.displays
         driver.failDisable = true
         driver.failRestore = true
         let store = MemoryStore()
         let controller = try DisplaySwitchController(driver: driver, store: store)
-        do { try await controller.turnOff(preferredUUID: nil); fail("Expected error") }
+        do { try await controller.turnOff(selection: .all); fail("Expected error") }
         catch { }
-        expectNotNil(store.record)
+        expectEqual(store.record?.targets.map(\.uuid), ["display-2", "display-3"])
         expectFalse(controller.isBusy)
         driver.failRestore = false
         let relaunched = try DisplaySwitchController(driver: driver, store: store)
         try await relaunched.restore()
         expectNil(store.record)
-        expectEqual(driver.displays.count, 2)
+        expectEqual(driver.displays, layout)
     }
 
     @MainActor func testPendingRecoveryPreventsTurningOffAnotherDisplay() async throws {
         let driver = FakeDriver()
         let store = MemoryStore()
         let controller = try DisplaySwitchController(driver: driver, store: store)
-        try await controller.turnOff(preferredUUID: nil)
-        do { try await controller.turnOff(preferredUUID: nil); fail("Expected error") }
+        try await controller.turnOff(selection: .automatic)
+        do { try await controller.turnOff(selection: .automatic); fail("Expected error") }
         catch { }
         expectEqual(driver.disableCalls, 1)
     }
@@ -171,7 +202,7 @@ private final class MemoryStore: RecoveryStoring {
         driver.isSupported = false
         let store = MemoryStore()
         let controller = try DisplaySwitchController(driver: driver, store: store)
-        do { try await controller.turnOff(preferredUUID: nil); fail("Expected error") }
+        do { try await controller.turnOff(selection: .automatic); fail("Expected error") }
         catch { }
         expectEqual(driver.disableCalls, 0)
         expectNil(store.record)
@@ -181,7 +212,7 @@ private final class MemoryStore: RecoveryStoring {
         let driver = FakeDriver()
         let store = MemoryStore()
         let controller = try DisplaySwitchController(driver: driver, store: store)
-        try await controller.turnOff(preferredUUID: nil)
+        try await controller.turnOff(selection: .automatic)
         store.failClear = true
         do { try await controller.restore(); fail("Expected error") }
         catch { }

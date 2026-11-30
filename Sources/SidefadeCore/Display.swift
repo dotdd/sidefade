@@ -37,14 +37,29 @@ public enum SidefadeError: LocalizedError {
     }
 }
 
+public enum ShortcutDisplaySelection: Equatable {
+    case automatic
+    case all
+    case selected(Set<String>)
+}
+
 public enum DisplayPolicy {
-    public static func target(in displays: [Display], preferredUUID: String?) -> Display? {
-        // A disconnected saved target must never silently switch to a different monitor.
-        if let preferredUUID {
-            return displays.first { $0.uuid == preferredUUID }
+    public static func brightnessSource(in displays: [Display], preferredUUID: String?) -> Display? {
+        if let preferredUUID { return displays.first { $0.uuid == preferredUUID } }
+        return displays.first(where: \.isMain)
+    }
+
+    public static func nonPrimaryExternalDisplays(in displays: [Display]) -> [Display] {
+        displays.filter { !$0.isMain && !$0.isBuiltIn }
+    }
+
+    public static func shortcutTargets(in displays: [Display], selection: ShortcutDisplaySelection) -> [Display] {
+        let eligible = nonPrimaryExternalDisplays(in: displays)
+        switch selection {
+        case .automatic: return eligible.count == 1 ? eligible : []
+        case .all: return eligible
+        case .selected(let uuids): return eligible.filter { uuids.contains($0.uuid) }
         }
-        let secondaryDisplays = displays.filter { !$0.isMain && !$0.isBuiltIn }
-        return secondaryDisplays.count == 1 ? secondaryDisplays[0] : nil
     }
 
     public static func validate(_ target: Display, among displays: [Display]) throws {
@@ -53,6 +68,9 @@ public enum DisplayPolicy {
         }
         guard displays.count > 1 else {
             throw SidefadeError.message("Sidefade keeps at least one display on.")
+        }
+        guard displays.contains(where: \.isMain) else {
+            throw SidefadeError.message("Sidefade could not identify the main display. Try again once your displays are connected.")
         }
         guard !target.isMain, !target.isBuiltIn else {
             throw SidefadeError.message("Choose an external display other than your main display.")
@@ -64,14 +82,33 @@ public enum DisplayPolicy {
 }
 
 public struct RecoveryRecord: Codable, Equatable {
-    public let target: Display
+    public let targets: [Display]
     public let layout: [Display]
     public let bootSession: String
 
-    public init(target: Display, layout: [Display], bootSession: String) {
-        self.target = target
+    public init(targets: [Display], layout: [Display], bootSession: String) {
+        self.targets = targets
         self.layout = layout
         self.bootSession = bootSession
+    }
+
+    private enum CodingKeys: String, CodingKey { case targets, layout, bootSession }
+    private enum LegacyKey: String, CodingKey { case target }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        if values.contains(.targets) {
+            targets = try values.decode([Display].self, forKey: .targets)
+        } else {
+            let legacy = try decoder.container(keyedBy: LegacyKey.self)
+            targets = [try legacy.decode(Display.self, forKey: .target)]
+        }
+        guard !targets.isEmpty, Set(targets.map(\.uuid)).count == targets.count else {
+            throw DecodingError.dataCorruptedError(forKey: .targets, in: values,
+                                                    debugDescription: "Expected distinct displays to restore.")
+        }
+        layout = try values.decode([Display].self, forKey: .layout)
+        bootSession = try values.decode(String.self, forKey: .bootSession)
     }
 }
 
@@ -79,7 +116,7 @@ public struct RecoveryRecord: Codable, Equatable {
     var isSupported: Bool { get }
     var bootSession: String { get }
     func activeDisplays() throws -> [Display]
-    func disable(_ display: Display) async throws
+    func disable(_ displays: [Display]) async throws
     func restore(_ record: RecoveryRecord) async throws
 }
 

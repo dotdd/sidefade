@@ -12,27 +12,28 @@ import Foundation
         self.recovery = try store.load()
     }
 
-    public func turnOff(preferredUUID: String?) async throws {
+    public func turnOff(selection: ShortcutDisplaySelection) async throws {
         guard !isBusy else { return }
         guard recovery == nil else {
-            throw SidefadeError.message("Restore the previous display before turning off another one.")
+            throw SidefadeError.message("Restore the previous display group before turning displays off again.")
         }
         guard driver.isSupported else {
             throw SidefadeError.message("The display switching API is unavailable on this Mac.")
         }
         let displays = try driver.activeDisplays()
-        guard let target = DisplayPolicy.target(in: displays, preferredUUID: preferredUUID) else {
-            throw SidefadeError.message("Choose a connected non-primary external display from the Shortcut Display menu.")
+        let targets = DisplayPolicy.shortcutTargets(in: displays, selection: selection)
+        guard !targets.isEmpty else {
+            throw SidefadeError.message("Choose connected non-primary external displays in Shortcut Displays.")
         }
-        try DisplayPolicy.validate(target, among: displays)
-        let record = RecoveryRecord(target: target, layout: displays, bootSession: driver.bootSession)
+        for display in targets { try DisplayPolicy.validate(display, among: displays) }
+        let record = RecoveryRecord(targets: targets, layout: displays, bootSession: driver.bootSession)
         // Persist BEFORE touching the hardware so a failed call or crash remains recoverable.
         try store.save(record)
         recovery = record
         isBusy = true
         defer { isBusy = false }
         do {
-            try await driver.disable(target)
+            try await driver.disable(targets)
         } catch {
             let originalError = error
             // A failed API result can still have partially changed the configuration.
@@ -41,7 +42,7 @@ import Foundation
                 try store.clear()
                 recovery = nil
             } catch {
-                throw SidefadeError.message("Display switching failed and restoration needs another attempt. Use Restore Display. \(error.localizedDescription)")
+                throw SidefadeError.message("Display switching failed and restoration needs another attempt. Use Restore Displays. \(error.localizedDescription)")
             }
             throw originalError
         }

@@ -6,16 +6,16 @@ import SidefadeCore
         let arguments = Array(CommandLine.arguments.dropFirst())
         if arguments.contains("--help") {
             print("""
-            Sidefade syncs selected non-primary external displays to your main display’s brightness.
-            Choose one non-primary external display to switch off and back on with a shortcut.
+            Use Brightness Sync to match selected displays to a sensor-equipped display’s brightness.
+            Use Shortcut Displays to choose which non-primary external displays to switch off together.
 
             Open Sidefade.app for the menu bar app.
-            ⌃⌘B: toggle the selected display. ⌃⌘R: restore it.
+            ⌃⌘B turns shortcut displays off or back on. ⌃⌘R restores them.
 
             --list        List active displays (read-only).
             --diagnose    Check private API availability and list displays (read-only).
             --brightness  Read native brightness and automatic-brightness settings.
-            --restore     Restore the display saved in Sidefade’s recovery record.
+            --restore     Restore displays and brightness settings after an abnormal exit.
             --smoke-test  Launch, inspect menu state, and quit without switching displays.
             --login-item status|on|off  Read or configure launch at login.
             --help        Show this help.
@@ -73,12 +73,12 @@ import SidefadeCore
                     try await Task.sleep(nanoseconds: 100_000_000)
                 }
                 guard runningApps.allSatisfy(\.isTerminated) else {
-                    throw SidefadeError.message("Sidefade is still running. Use Restore Display in its menu, then quit it before running --restore.")
+                    throw SidefadeError.message("Sidefade is still running. Use Restore Displays in its menu, then quit it before running --restore.")
                 }
                 let controller = try DisplaySwitchController(driver: driver, store: FileRecoveryStore())
                 if controller.recovery != nil {
                     try await controller.restore()
-                    print("Display restored.")
+                    print("Displays restored.")
                 }
                 let brightnessSync = try BrightnessSyncController(driver: brightnessDriver, store: FileBrightnessRecoveryStore())
                 try brightnessSync.stop(displays: driver.activeDisplays())

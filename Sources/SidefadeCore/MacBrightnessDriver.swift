@@ -55,19 +55,14 @@ import Foundation
 
     public func setBrightness(_ value: Float, on display: Display) throws {
         try validate(display)
-        guard CGDisplayIsMain(display.id) == 0, value.isFinite, (0...1).contains(value) else {
-            throw SidefadeError.message("This brightness adjustment requires a valid value and a non-primary display.")
+        guard (CGDisplayIsMain(display.id) != 0) == display.isMain, value.isFinite, (0...1).contains(value) else {
+            throw SidefadeError.message("Could not apply the brightness change to \(display.name).")
         }
         try write(value, on: display)
     }
 
-    public func forwardManualBrightness(_ value: Float, to primary: Display) throws {
-        try validate(primary)
-        guard primary.isMain, CGDisplayIsMain(primary.id) != 0,
-              value.isFinite, (0...1).contains(value) else {
-            throw SidefadeError.message("The main display changed before the manual brightness adjustment.")
-        }
-        try write(value, on: primary)
+    public func forwardManualBrightness(_ value: Float, to source: Display) throws {
+        try setBrightness(value, on: source)
     }
 
     private func write(_ value: Float, on display: Display) throws {
@@ -77,9 +72,13 @@ import Foundation
         }
     }
 
-    public func automaticBrightness(of display: Display) throws -> Bool? {
+    public func supportsAutomaticBrightness(of display: Display) throws -> Bool {
         try validate(display)
-        guard hasAutomatic!(display.id) else { return nil }
+        return hasAutomatic!(display.id)
+    }
+
+    public func automaticBrightness(of display: Display) throws -> Bool? {
+        guard try supportsAutomaticBrightness(of: display) else { return nil }
         var enabled = false
         let result = readAutomatic!(display.id, &enabled)
         guard result == 0 else {
@@ -90,7 +89,7 @@ import Foundation
 
     public func setAutomaticBrightness(_ enabled: Bool, on display: Display) throws {
         try validate(display)
-        // Only explicit restoration of a display already identified as main may alter its sensor.
+        // A display identified as main can be a follower of an explicitly chosen source.
         guard enabled || display.isMain || CGDisplayIsMain(display.id) == 0 else {
             throw SidefadeError.message("\(display.name) became the main display before its sensor could be disabled.")
         }
