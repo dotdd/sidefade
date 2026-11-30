@@ -1,6 +1,7 @@
 import AppKit
 import SidefadeCore
 import ServiceManagement
+import Sparkle
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let controller: DisplaySwitchController
@@ -16,6 +17,7 @@ import ServiceManagement
     private var performing = false
     private var lastError: String?
     private var loginItemBusy = false
+    private var updaterController: SPUStandardUpdaterController?
     private let smokeTest: Bool
     private var preferredUUID: String? {
         UserDefaults.standard.string(forKey: "targetDisplayUUID")
@@ -33,6 +35,11 @@ import ServiceManagement
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if LaunchAtLogin.isAppBundle {
+            updaterController = SPUStandardUpdaterController(
+                startingUpdater: !smokeTest, updaterDelegate: nil, userDriverDelegate: nil
+            )
+        }
         hotKeys = HotKeys()
         hotKeys.onPress = { [weak self] id in
             if id == 1 { self?.toggle() } else { self?.restore() }
@@ -78,6 +85,7 @@ import ServiceManagement
                 for item in statusItem.menu?.items ?? [] where !item.isSeparatorItem {
                     print("\(item.isEnabled ? "enabled" : "disabled"): \(item.title)")
                 }
+                print("About dialog title: \(aboutTitle)")
                 NSApp.terminate(nil)
             }
         }
@@ -96,7 +104,7 @@ import ServiceManagement
         statusItem.button?.image = NSImage(systemSymbolName: isOff ? "display.trianglebadge.exclamationmark" : "display", accessibilityDescription: "Sidefade")
             ?? NSImage(systemSymbolName: "display", accessibilityDescription: "Sidefade")
         statusItem.button?.image?.isTemplate = true
-        statusItem.button?.toolTip = isOff ? "Sidefade · Display off · ⌃⌘B to restore" : "Sidefade · ⌃⌘B to toggle portrait display"
+        statusItem.button?.toolTip = isOff ? "Sidefade · Display off · ⌃⌘B to restore" : "Sidefade · ⌃⌘B to toggle target display"
         let menu = statusItem.menu ?? NSMenu()
         menu.removeAllItems()
         menu.autoenablesItems = false
@@ -116,7 +124,7 @@ import ServiceManagement
         menu.addItem(subtitle)
         menu.addItem(.separator())
 
-        let toggle = item(performing ? "Switching Display…" : (isOff ? "Turn Display On" : "Turn Portrait Display Off"), action: #selector(toggleAction), key: "b")
+        let toggle = item(performing ? "Switching Display…" : (isOff ? "Turn Display On" : "Turn Display Off"), action: #selector(toggleAction), key: "b")
         toggle.keyEquivalentModifierMask = [.command, .control]
         let canTurnOff = target.map { (try? DisplayPolicy.validate($0, among: displays)) != nil } ?? false
         toggle.isEnabled = !performing && (isOff || (controller.driver.isSupported && canTurnOff))
@@ -129,7 +137,7 @@ import ServiceManagement
         let targets = item("Target Display")
         let choices = NSMenu()
         choices.autoenablesItems = false
-        let automatic = item("Auto-detect Portrait Display", action: #selector(selectAutomatic))
+        let automatic = item("Automatic (One Secondary Display)", action: #selector(selectAutomatic))
         automatic.state = preferredUUID == nil ? .on : .off
         automatic.isEnabled = !isOff && !performing
         choices.addItem(automatic)
@@ -183,6 +191,14 @@ import ServiceManagement
         }
         menu.addItem(.separator())
         menu.addItem(item("About Sidefade", action: #selector(about)))
+        let checkForUpdates = item("Check for Updates…", action: #selector(checkForUpdates))
+        checkForUpdates.isEnabled = !performing && (updaterController?.updater.canCheckForUpdates ?? false)
+        menu.addItem(checkForUpdates)
+        let automaticUpdates = item("Automatically Install Updates", action: #selector(toggleAutomaticUpdates))
+        automaticUpdates.isEnabled = updaterController != nil
+        automaticUpdates.state = automaticallyInstallsUpdates ? .on : .off
+        automaticUpdates.toolTip = "Check for updates in the background and install them when you quit Sidefade."
+        menu.addItem(automaticUpdates)
         menu.addItem(item("Quit Sidefade", action: #selector(quit), key: "q"))
         if statusItem.menu == nil { statusItem.menu = menu }
     }
@@ -287,10 +303,33 @@ import ServiceManagement
             refreshMenu()
         }
     }
+    private var aboutTitle: String {
+        guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+              !version.isEmpty else { return "Sidefade" }
+        return "Sidefade \(version)"
+    }
+
+    private var automaticallyInstallsUpdates: Bool {
+        guard let updater = updaterController?.updater else { return false }
+        return updater.automaticallyChecksForUpdates && updater.automaticallyDownloadsUpdates
+    }
+
+    @objc private func checkForUpdates(_ sender: NSMenuItem) {
+        updaterController?.checkForUpdates(sender)
+    }
+
+    @objc private func toggleAutomaticUpdates() {
+        guard let updater = updaterController?.updater else { return }
+        let enable = !automaticallyInstallsUpdates
+        updater.automaticallyDownloadsUpdates = enable
+        updater.automaticallyChecksForUpdates = enable
+        refreshMenu()
+    }
+
     @objc private func about() {
         let alert = NSAlert()
-        alert.messageText = "Sidefade"
-        alert.informativeText = "A quiet screen, one shortcut away.\n\n⌃⌘B — Toggle your portrait display\n⌃⌘R — Restore the display\n\nBrightness sync follows the main display, including its automatic adjustments. The portrait display’s sensor is disabled while following; its original setting returns when sync is off or Sidefade quits.\n\nThe main display stays on. Quitting restores the other display.\n\nSidefade uses private macOS display APIs. Windows may move to your main display when a display disconnects. API support can change with macOS updates."
+        alert.messageText = aboutTitle
+        alert.informativeText = "⌃⌘B — Toggle the target display\n⌃⌘R — Restore the display\n\nSidefade automatically selects a single secondary external display. With more than one, choose a display in Target Display.\n\nThe target display follows the main display’s brightness. Sidefade restores the target display and its original automatic brightness setting when you quit.\n\nSidefade uses private macOS display APIs. Windows may move to your main display when a display disconnects. API support can change with macOS updates."
         alert.addButton(withTitle: "Done")
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()

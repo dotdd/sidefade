@@ -22,7 +22,7 @@ import Foundation
         }
         let displays = try driver.activeDisplays()
         guard let target = DisplayPolicy.target(in: displays, preferredUUID: preferredUUID) else {
-            throw SidefadeError.message("Choose your portrait display from the Target Display menu.")
+            throw SidefadeError.message("Connect a secondary external display or choose one from the Target Display menu.")
         }
         try DisplayPolicy.validate(target, among: displays)
         let record = RecoveryRecord(target: target, layout: displays, bootSession: driver.bootSession)

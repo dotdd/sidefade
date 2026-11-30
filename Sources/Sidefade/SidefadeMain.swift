@@ -6,7 +6,7 @@ import SidefadeCore
         let arguments = Array(CommandLine.arguments.dropFirst())
         if arguments.contains("--help") {
             print("""
-            Sidefade — quickly switch your portrait display off and on.
+            Sidefade — quickly switch a secondary display off and on.
 
             Open Sidefade.app for the menu bar app.
             ⌃⌘B: toggle the selected display. ⌃⌘R: restore it.

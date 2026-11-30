@@ -18,7 +18,7 @@ import SidefadeCore
             let displays = try displayDriver.activeDisplays()
             guard let primary = displays.first(where: \.isMain),
                   let follower = DisplayPolicy.target(in: displays, preferredUUID: nil) else {
-                throw SidefadeError.message("This check needs one main display and one portrait display.")
+                throw SidefadeError.message("This check needs one main display and one secondary external display.")
             }
             let original = try brightness.brightness(of: primary)
             guard try brightness.automaticBrightness(of: primary) == true,
@@ -28,17 +28,17 @@ import SidefadeCore
             try await waitForMatch(original, primary: primary, follower: follower, driver: brightness)
             restore = (primary, follower, original)
             let requested = original >= 0.1 ? original - 0.05 : original + 0.05
-            print("Adjusting portrait from \(original * 100)% to \(requested * 100)%")
+            print("Adjusting secondary brightness from \(original * 100)% to \(requested * 100)%")
             try brightness.setBrightness(requested, on: follower)
             try await waitForMatch(requested, primary: primary, follower: follower, driver: brightness)
-            print("PASS: portrait adjustment reached the primary; both native brightness values match.")
+            print("PASS: the secondary adjustment reached the primary and both brightness values match.")
         } catch { failure = error }
 
         if let (primary, follower, original) = restore {
             do {
                 try brightness.forwardManualBrightness(original, to: primary)
                 try await waitForMatch(original, primary: primary, follower: follower, driver: brightness, traceTransition: true)
-                print("PASS: primary adjustment reached the portrait; starting brightness restored.")
+                print("PASS: the secondary display followed the primary back to its starting brightness.")
                 guard try brightness.automaticBrightness(of: primary) == true,
                       try brightness.automaticBrightness(of: follower) == false else {
                     throw SidefadeError.message("Sensor ownership changed during the check.")
@@ -84,6 +84,6 @@ import SidefadeCore
             } else { matched = 0 }
             try await Task.sleep(nanoseconds: 20_000_000)
         }
-        throw SidefadeError.message("Expected both displays at \(value * 100)%; read main \(lastPrimary * 100)% and portrait \(lastFollower * 100)%.")
+        throw SidefadeError.message("Expected both displays at \(value * 100)%. The main display read \(lastPrimary * 100)% and the secondary read \(lastFollower * 100)%.")
     }
 }

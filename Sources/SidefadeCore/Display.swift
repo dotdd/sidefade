@@ -43,8 +43,8 @@ public enum DisplayPolicy {
         if let preferredUUID {
             return displays.first { $0.uuid == preferredUUID }
         }
-        let portraits = displays.filter { $0.isPortrait && !$0.isMain && !$0.isBuiltIn }
-        return portraits.count == 1 ? portraits[0] : nil
+        let secondaryDisplays = displays.filter { !$0.isMain && !$0.isBuiltIn }
+        return secondaryDisplays.count == 1 ? secondaryDisplays[0] : nil
     }
 
     public static func validate(_ target: Display, among displays: [Display]) throws {

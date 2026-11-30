@@ -25,18 +25,28 @@ private func screen(_ id: UInt32, main: Bool = false, portrait: Bool = false,
         try store.clear()
     }
 
-    func testDetectsPortraitAmongIdenticallyNamedDisplays() {
+    func testDetectsOnlySecondaryExternalDisplayRegardlessOfOrientation() {
         let primary = screen(1, main: true)
-        let portrait = screen(2, portrait: true)
-        expectEqual(DisplayPolicy.target(in: [primary, portrait], preferredUUID: nil), portrait)
+        let builtIn = screen(3, builtin: true)
+        for portrait in [false, true] {
+            let secondary = screen(2, portrait: portrait)
+            expectEqual(DisplayPolicy.target(in: [primary, secondary], preferredUUID: nil), secondary)
+            expectEqual(DisplayPolicy.target(in: [primary, builtIn, secondary], preferredUUID: nil), secondary)
+        }
+        expectNil(DisplayPolicy.target(in: [primary, builtIn], preferredUUID: nil))
     }
 
     func testMissingSavedDisplayNeverFallsBackToAnotherMonitor() {
         expectNil(DisplayPolicy.target(in: [screen(2, portrait: true)], preferredUUID: "unplugged"))
     }
 
-    func testAmbiguousPortraitsRequireExplicitSelection() {
-        expectNil(DisplayPolicy.target(in: [screen(2, portrait: true), screen(3, portrait: true)], preferredUUID: nil))
+    func testMultipleSecondaryDisplaysRequireExplicitSelection() {
+        let portrait = screen(2, portrait: true)
+        let landscape = screen(3)
+        let displays = [screen(1, main: true), portrait, landscape]
+        expectNil(DisplayPolicy.target(in: displays, preferredUUID: nil))
+        expectEqual(DisplayPolicy.target(in: displays, preferredUUID: landscape.uuid), landscape)
+        expectEqual(DisplayPolicy.target(in: displays, preferredUUID: portrait.uuid), portrait)
     }
 
     func testMainBuiltInOnlyAndMirroredDisplaysAreProtected() {

@@ -1,25 +1,31 @@
 # Sidefade
 
-A macOS menu bar app that syncs brightness between your displays and switches off your portrait display with a shortcut.
+A macOS menu bar app that syncs brightness between your displays and switches off a secondary external display with a shortcut.
 
 ## Install
 
 Download `Sidefade.zip` from [GitHub Releases](https://github.com/dotdd/sidefade/releases), unzip it, and move Sidefade.app to Applications. The download is built for Apple silicon and is ad hoc signed. You can also build the app from source using the instructions below.
 
+## Updates
+
+Choose **Check for Updates…** from the menu bar to check for a release. Turn on **Automatically Install Updates** to check in the background and install a downloaded update when you quit Sidefade. Automatic updates are off by default.
+
+The first version with in-app updates is 0.6.0. Install it once from GitHub Releases to enable future updates. Sidefade uses Sparkle to verify the signed update feed and downloads. [Sparkle](https://sparkle-project.org/)
+
 ## Use
 
 1. Open Sidefade.app.
-2. Click its display icon in the menu bar. A single external portrait display is detected automatically. If needed, select it in **Target Display**.
+2. Click its display icon in the menu bar. Sidefade automatically selects a single secondary external display. If you have more than one, choose a display in **Target Display**.
 3. Press **Control–Command–B** to switch that display off. Press it again to bring the display back.
 4. **Control–Command–R**, **Restore Display**, or quitting the app also restores it.
 
-The main display and built-in displays are protected. Sidefade refuses to switch off the last active screen or operate on a mirrored setup. It remembers explicit display selection by UUID, so two displays with the same name remain distinguishable. Automatic selection requires exactly one eligible portrait display.
+The main display and built-in displays are protected. Sidefade refuses to switch off the last active screen or operate on a mirrored setup. It remembers your choice by display UUID, so it can distinguish displays with the same name. Both landscape and portrait displays are eligible.
 
 Display names come from macOS MonitorPanel, matching the numbered names in **System Settings → Displays**. AppKit's `NSScreen.localizedName` is used only if MonitorPanel is unavailable. All selection, brightness control, and recovery continue to use display IDs and UUIDs rather than names.
 
 ## Brightness sync
 
-**Sync Brightness to Main Display** is enabled by default. The selected portrait display follows the main display's native brightness, including changes made by its light sensor, brightness keys, or System Settings. Manual changes on either display synchronize both. Turn the checkbox off to use independent brightness again.
+**Sync Brightness to Main Display** is enabled by default. The selected display follows the main display's native brightness, including changes made by its light sensor, brightness keys, or System Settings. Manual changes on either display synchronize both. Turn the checkbox off to use independent brightness again.
 
 - Leave **Automatically adjust brightness** enabled on the main display if you want both screens to follow its sensor. Automatic changes always follow the main display. Once a match is confirmed, a new brightness value on the sensor-disabled follower is treated as a manual adjustment and forwarded to the main display. A change to the main display takes priority if both values change together. Sidefade keeps the main sensor enabled as configured by macOS; manual adjustments use the native brightness API just as other brightness controls do.
 - Sidefade temporarily disables the follower's automatic brightness so its own sensor cannot compete. It restores the original setting when sync is disabled or the app quits. It leaves brightness at the last matched level when syncing stops; the restored sensor may then adjust it.
@@ -33,14 +39,16 @@ Original follower sensor settings are saved atomically in `~/Library/Application
 
 ## Build
 
-Requires macOS 13+ and Xcode Command Line Tools (`xcode-select --install`). No third-party dependencies or full Xcode installation are needed.
+Requires macOS 13+ and Xcode Command Line Tools (`xcode-select --install`). Swift Package Manager fetches the pinned Sparkle framework on the first build.
 
 ```sh
 bash scripts/build-app.sh
 open dist/Sidefade.app
 ```
 
-The app is signed locally with an ad hoc signature. The build targets the current Mac’s architecture.
+The app is signed locally with an ad hoc signature. The build targets the current Mac’s architecture and creates `dist/Sidefade.zip`.
+
+To prepare a GitHub release, update [RELEASE_NOTES.md](RELEASE_NOTES.md), build the app, then run `bash scripts/prepare-update.sh` on the Mac that holds Sidefade’s signing key in Keychain. Attach `dist/Sidefade.zip` and `dist/appcast.xml` to the same release. Use the bundle version from `CFBundleShortVersionString` with a `v` prefix for the release tag and use `RELEASE_NOTES.md` for the release description.
 
 ## Launch at login
 
@@ -67,7 +75,7 @@ dist/Sidefade.app/Contents/MacOS/Sidefade --smoke-test
 dist/Sidefade.app/Contents/MacOS/Sidefade --restore
 ```
 
-An optional hardware test verifies manual syncing in both directions against a running Sidefade instance. It briefly lowers portrait brightness by five percentage points, checks that both displays match, then restores the primary's starting value and checks that the portrait follows. This test changes real brightness; it is separate from the read-only diagnostics and the normal automated checks.
+An optional hardware test verifies manual syncing in both directions against a running Sidefade instance. It briefly changes the secondary display’s brightness by five percentage points, checks that both displays match, then restores the primary’s starting value and checks that the secondary display follows. This test changes real display brightness.
 
 ```sh
 CLANG_MODULE_CACHE_PATH="$PWD/.build/clang-module-cache" swift run --disable-sandbox --cache-path "$PWD/.build/cache" --config-path "$PWD/.build/config" --security-path "$PWD/.build/security" BrightnessLiveChecks
@@ -77,22 +85,20 @@ CLANG_MODULE_CACHE_PATH="$PWD/.build/clang-module-cache" swift run --disable-san
 
 Sidefade uses `SLSConfigureDisplayEnabled` / `CGSConfigureDisplayEnabled`, resolved at runtime from Apple’s private SkyLight framework. It disables the selected display in the desktop configuration; it does not draw a black overlay or promise that all monitor electronics are electrically powered off. Physical panel sleep behavior must be checked on the connected hardware. Private API availability alone does not prove switching works.
 
-macOS may move windows onto the remaining display when the portrait display disconnects. Sidefade saves display origins and restores their arrangement when the same set of displays returns. macOS manages resolution, rotation, and individual app windows. If the desk setup changes while the display is off, the saved arrangement is skipped.
+macOS may move windows onto the remaining display when the selected display disconnects. Sidefade saves display origins and restores their arrangement when the same set of displays returns. macOS manages resolution, rotation, and individual app windows. If the desk setup changes while the display is off, the saved arrangement is skipped.
 
 Display connection changes apply only to the current login session, never to the permanent display arrangement. Before switching, Sidefade atomically saves a recovery record in `~/Library/Application Support/Sidefade/recovery.json`. It checks that switching took effect, rolls back failures, restores on normal quit, and attempts restoration after sleep/wake or loss of the other display. Reopening after a crash also attempts restoration. A force quit cannot run the normal cleanup code; reopen the app or use `--restore`.
 
 If macOS rejects restoration, check the display cable and retry. Unplugging/replugging the display or logging out/restarting is a fallback. The app preserves the recovery record when restoration fails.
 
-## Scope and references
+Private macOS APIs can change with system updates.
 
-This independently implemented app focuses on a display toggle and native brightness matching. It does not reproduce Lunar's full adaptive modes, DDC controls, or paid features, and contains no copied Lunar or MonitorControl source.
+## Inspiration
 
-- [Lunar repository](https://github.com/alin23/Lunar): the README notes that the complete app cannot be built from its public sources.
-- [Lunar FAQ](https://lunar.fyi/faq): describes Lunar’s approach to display switching and brightness control.
-- [displayplacer](https://github.com/jakehilborn/displayplacer/blob/master/src/DisplayPlacer.c): a public implementation of the private display-enable API within CoreGraphics configuration transactions.
-- [MonitorControl AppleDisplay.swift](https://github.com/MonitorControl/MonitorControl/blob/main/MonitorControl/Model/AppleDisplay.swift): confirms native brightness access through DisplayServices.
-- [Lunar private API declarations](https://github.com/alin23/Lunar/blob/master/Lunar/DDC/Lunar-Bridging-Header.h): brightness and ambient-light-compensation function signatures.
+Sidefade was inspired by [Lunar](https://github.com/alin23/Lunar) for turning off a secondary display with a shortcut and by [MonitorControl](https://github.com/MonitorControl/MonitorControl) for syncing brightness across displays.
 
-Private APIs can change with macOS updates. This personal utility is not a Mac App Store build.
+## Implementation references
 
-The build script also creates `dist/Sidefade.zip` for copying the app elsewhere.
+- [Display configuration in displayplacer](https://github.com/jakehilborn/displayplacer/blob/master/src/DisplayPlacer.c)
+- [Native brightness control in MonitorControl](https://github.com/MonitorControl/MonitorControl/blob/main/MonitorControl/Model/AppleDisplay.swift)
+- [DisplayServices declarations in Lunar](https://github.com/alin23/Lunar/blob/master/Lunar/DDC/Lunar-Bridging-Header.h)
