@@ -6,7 +6,8 @@ import SidefadeCore
         let arguments = Array(CommandLine.arguments.dropFirst())
         if arguments.contains("--help") {
             print("""
-            Sidefade — quickly switch a secondary display off and on.
+            Sidefade syncs selected non-primary external displays to your main display’s brightness.
+            Choose one non-primary external display to switch off and back on with a shortcut.
 
             Open Sidefade.app for the menu bar app.
             ⌃⌘B: toggle the selected display. ⌃⌘R: restore it.
@@ -45,7 +46,7 @@ import SidefadeCore
                     print("\(display.label): \(String(format: "%.2f", value * 100))% · Auto brightness: \(automatic.map { $0 ? "on" : "off" } ?? "unsupported")")
                 }
                 if NSWorkspace.shared.runningApplications.contains(where: { $0.localizedName == "MonitorControl" }) {
-                    print("MonitorControl is running. Disable its brightness syncing while Sidefade manages this pair.")
+                    print("MonitorControl is running. Disable its brightness syncing while Sidefade syncs your displays.")
                 }
                 return
             }

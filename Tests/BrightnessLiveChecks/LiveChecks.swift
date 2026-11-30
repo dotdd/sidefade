@@ -19,11 +19,11 @@ import SidefadeCore
             guard let primary = displays.first(where: \.isMain),
                   let follower = DisplayPolicy.target(in: displays, preferredUUID: nil),
                   let defaults = UserDefaults(suiteName: "local.sidefade.app") else {
-                throw SidefadeError.message("This check needs one main display and one secondary external display.")
+                throw SidefadeError.message("This hardware check requires exactly one non-primary external display.")
             }
             let selection = DisplayPreferences(defaults: defaults).brightnessDisplays(in: displays, rememberDefault: false)
             guard selection == [follower.uuid] else {
-                throw SidefadeError.message("Select the secondary display in Sidefade’s Brightness Sync Displays menu before running this check.")
+                throw SidefadeError.message("Select \(follower.name) in Sidefade’s Brightness Sync Displays menu before running this check.")
             }
             let original = try brightness.brightness(of: primary)
             guard try brightness.automaticBrightness(of: primary) == true,
@@ -33,17 +33,17 @@ import SidefadeCore
             try await waitForMatch(original, primary: primary, follower: follower, driver: brightness)
             restore = (primary, follower, original)
             let requested = original >= 0.1 ? original - 0.05 : original + 0.05
-            print("Adjusting secondary brightness from \(original * 100)% to \(requested * 100)%")
+            print("Adjusting the synced display’s brightness from \(original * 100)% to \(requested * 100)%")
             try brightness.setBrightness(requested, on: follower)
             try await waitForMatch(requested, primary: primary, follower: follower, driver: brightness)
-            print("PASS: the secondary adjustment reached the primary and both brightness values match.")
+            print("PASS: the synced display’s adjustment reached the main display and both brightness values match.")
         } catch { failure = error }
 
         if let (primary, follower, original) = restore {
             do {
                 try brightness.forwardManualBrightness(original, to: primary)
                 try await waitForMatch(original, primary: primary, follower: follower, driver: brightness, traceTransition: true)
-                print("PASS: the secondary display followed the primary back to its starting brightness.")
+                print("PASS: the synced display followed the main display back to its starting brightness.")
                 guard try brightness.automaticBrightness(of: primary) == true,
                       try brightness.automaticBrightness(of: follower) == false else {
                     throw SidefadeError.message("Sensor ownership changed during the check.")
@@ -89,6 +89,6 @@ import SidefadeCore
             } else { matched = 0 }
             try await Task.sleep(nanoseconds: 20_000_000)
         }
-        throw SidefadeError.message("Expected both displays at \(value * 100)%. The main display read \(lastPrimary * 100)% and the secondary read \(lastFollower * 100)%.")
+        throw SidefadeError.message("Expected both displays at \(value * 100)%. The main display read \(lastPrimary * 100)% and the synced display read \(lastFollower * 100)%.")
     }
 }

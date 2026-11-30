@@ -108,7 +108,7 @@ import Sparkle
         statusItem.button?.image = NSImage(systemSymbolName: isOff ? "display.trianglebadge.exclamationmark" : "display", accessibilityDescription: "Sidefade")
             ?? NSImage(systemSymbolName: "display", accessibilityDescription: "Sidefade")
         statusItem.button?.image?.isTemplate = true
-        statusItem.button?.toolTip = isOff ? "Sidefade · Display off · ⌃⌘B to restore" : "Sidefade · ⌃⌘B to toggle target display"
+        statusItem.button?.toolTip = isOff ? "Sidefade · Display off · ⌃⌘B to restore" : "Sidefade · ⌃⌘B to toggle the shortcut display"
         let menu = statusItem.menu ?? NSMenu()
         menu.removeAllItems()
         menu.autoenablesItems = false
@@ -142,7 +142,7 @@ import Sparkle
         let targets = item("Shortcut Display")
         let choices = NSMenu()
         choices.autoenablesItems = false
-        let automatic = item("Automatic (One Secondary Display)", action: #selector(selectAutomatic))
+        let automatic = item("Automatic (One Non-Primary External Display)", action: #selector(selectAutomatic))
         automatic.state = shortcutUUID == nil ? .on : .off
         automatic.isEnabled = !isOff && !performing
         choices.addItem(automatic)
@@ -268,8 +268,8 @@ import Sparkle
         let menu = NSMenu()
         menu.autoenablesItems = false
         let selected = brightnessSelection(in: displays)
-        let secondaryDisplays = displays.filter { !$0.isMain && !$0.isBuiltIn }
-        for display in secondaryDisplays {
+        let nonPrimaryExternalDisplays = displays.filter { !$0.isMain && !$0.isBuiltIn }
+        for display in nonPrimaryExternalDisplays {
             let choice = item(display.label, action: #selector(toggleBrightnessDisplay(_:)))
             choice.representedObject = display.uuid
             choice.state = selected.contains(display.uuid) ? .on : .off
@@ -277,8 +277,8 @@ import Sparkle
                 && (try? DisplayPolicy.validate(display, among: displays)) != nil
             menu.addItem(choice)
         }
-        if secondaryDisplays.isEmpty {
-            let empty = item("No secondary displays connected")
+        if nonPrimaryExternalDisplays.isEmpty {
+            let empty = item("No non-primary external displays connected")
             empty.isEnabled = false
             menu.addItem(empty)
         }
@@ -305,7 +305,7 @@ import Sparkle
         guard !performing, let record = controller.recovery,
               let active = try? controller.driver.activeDisplays() else { return }
         let survivors = Set(record.layout.filter { $0.uuid != record.target.uuid }.map(\.uuid))
-        // Restore when the other screen is unplugged, or the target comes back after sleep.
+        // Restore when no other display from the saved layout is active, or the target comes back.
         if active.contains(where: { $0.uuid == record.target.uuid })
             || !active.contains(where: { survivors.contains($0.uuid) }) {
             restore(showErrors: false)
@@ -372,7 +372,7 @@ import Sparkle
     @objc private func about() {
         let alert = NSAlert()
         alert.messageText = aboutTitle
-        alert.informativeText = "⌃⌘B — Toggle the shortcut display\n⌃⌘R — Restore the display\n\nUse Shortcut Display to choose one screen for the shortcut. Use Brightness Sync Displays to choose which screens follow the main display’s brightness.\n\nSidefade restores the shortcut display and each selected display’s original automatic brightness setting when you quit."
+        alert.informativeText = "⌃⌘B — Toggle the shortcut display\n⌃⌘R — Restore the display\n\nUse Shortcut Display to choose one non-primary external display to toggle. Use Brightness Sync Displays to select any combination of non-primary external displays to follow the main display’s brightness.\n\nSidefade restores the shortcut display and each selected display’s original automatic brightness setting when you quit."
         alert.addButton(withTitle: "Done")
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()

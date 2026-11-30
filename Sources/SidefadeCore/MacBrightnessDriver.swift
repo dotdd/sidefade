@@ -56,7 +56,7 @@ import Foundation
     public func setBrightness(_ value: Float, on display: Display) throws {
         try validate(display)
         guard CGDisplayIsMain(display.id) == 0, value.isFinite, (0...1).contains(value) else {
-            throw SidefadeError.message("Brightness sync only writes valid brightness values to a secondary display.")
+            throw SidefadeError.message("This brightness adjustment requires a valid value and a non-primary display.")
         }
         try write(value, on: display)
     }
@@ -92,7 +92,7 @@ import Foundation
         try validate(display)
         // Only explicit restoration of a display already identified as main may alter its sensor.
         guard enabled || display.isMain || CGDisplayIsMain(display.id) == 0 else {
-            throw SidefadeError.message("The follower became the main display before its sensor could be disabled.")
+            throw SidefadeError.message("\(display.name) became the main display before its sensor could be disabled.")
         }
         let result = writeAutomatic!(display.id, enabled)
         guard result == 0, try automaticBrightness(of: display) == enabled else {

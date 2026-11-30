@@ -33,9 +33,9 @@ import Foundation
         let smoothing = SmoothingTests()
         let checks: [(String, @MainActor () async throws -> Void)] = [
             ("Persist recovery files and reject corrupt records", policy.testRecoveryFileRoundTripAndCorruption),
-            ("Detect a single secondary external display in either orientation", { policy.testDetectsOnlySecondaryExternalDisplayRegardlessOfOrientation() }),
+            ("Automatically choose one non-primary external display in either orientation", { policy.testDetectsOnlySecondaryExternalDisplayRegardlessOfOrientation() }),
             ("Never fall back from a missing saved target", { policy.testMissingSavedDisplayNeverFallsBackToAnotherMonitor() }),
-            ("Require a choice when multiple secondary displays are connected", { policy.testMultipleSecondaryDisplaysRequireExplicitSelection() }),
+            ("Require a shortcut choice when multiple non-primary external displays are connected", { policy.testMultipleSecondaryDisplaysRequireExplicitSelection() }),
             ("Protect main, built-in, last, missing and mirrored displays", { policy.testMainBuiltInOnlyAndMirroredDisplaysAreProtected() }),
             ("Journal before disable and clear after restore", controller.testJournalWrittenBeforeDisplayChangesAndRemovedAfterRestore),
             ("Do not disable when journal cannot be saved", controller.testCannotDisableIfRecoveryCannotBeSaved),

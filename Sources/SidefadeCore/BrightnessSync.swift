@@ -46,7 +46,7 @@ public final class FileBrightnessRecoveryStore: BrightnessRecoveryStoring {
     }
 }
 
-/// Syncs selected secondary displays to the primary's brightness. After a follower
+/// Syncs selected non-primary external displays to the main display's brightness. After a follower
 /// matches, a manual change on it can set a new brightness for the whole group.
 @MainActor public final class BrightnessSyncController {
     private struct PendingManualChange {
