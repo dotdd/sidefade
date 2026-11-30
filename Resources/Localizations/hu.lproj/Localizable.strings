@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "A(z) %@ menüben válassz fényerőforrást, és jelöld be az azt követő kijelzőket.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "A(z) %@ menüben válaszd ki a kikapcsolni kívánt külső kijelzőket. A fő és a beépített kijelzők bekapcsolva maradnak.";
 "Landscape" = "Fekvő";
+"Latest Release" = "Legújabb kiadás";
 "Launch at Login" = "Megnyitás bejelentkezéskor";
 "Launch at Login · Off" = "Az alkalmazás nem indul a login-on";
 "Launch at Login · On" = "Az alkalmazás a login-on kezdődik";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Kezdőlap Hírek Login...";
 "Waiting for displays to sync" = "Várakozás a szinkronizálandó kijelzőkre";
 "Waiting for the source to confirm manual brightness" = "Várjuk a forrás megerősítésére kézi fényesség";
+"What’s New" = "Újdonságok";
 "macOS could not find the launch at login service." = "macOS nem találták meg a bejelentkezési szolgáltatást.";
 "macOS did not confirm that the selected displays disconnected." = "macOS nem erősítette meg, hogy a kiválasztott monitorok csatlakoztathatatlanok.";
 "macOS did not confirm that the selected displays reconnected." = "macOS nem igazolta, hogy a kiválasztott monitorok újra csatlakoztak.";

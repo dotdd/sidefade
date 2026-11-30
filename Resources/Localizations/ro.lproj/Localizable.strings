@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "În %@, alege o sursă de luminozitate și bifează monitoarele care trebuie să o urmeze.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "În %@, alege monitoarele externe pe care vrei să le oprești. Monitorul principal și cele integrate rămân pornite.";
 "Landscape" = "Peisaj";
+"Latest Release" = "Cea mai recentă versiune";
 "Launch at Login" = "Deschide la autentificare";
 "Launch at Login · Off" = "Aplicația nu începe prin login";
 "Launch at Login · On" = "Aplicația începe prin login";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Actualizare pentru lansare la Login...";
 "Waiting for displays to sync" = "Se așteaptă monitoarele de sincronizat";
 "Waiting for the source to confirm manual brightness" = "Așteptând sursa pentru a confirma luminozitatea manuală";
+"What’s New" = "Noutăți";
 "macOS could not find the launch at login service." = "macOS nu a reușit să găsească lansarea la serviciul de login.";
 "macOS did not confirm that the selected displays disconnected." = "macOS nu a confirmat că monitorele selectate au fost dezconectate.";
 "macOS did not confirm that the selected displays reconnected." = "macOS nu a confirmat că monitorele selectate au fost reconectate.";

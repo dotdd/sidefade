@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "ב-%@, יש לבחור מקור בהירות ולסמן את המסכים שיתאימו את בהירותם למקור.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "ב-%@, יש לבחור את המסכים החיצוניים שברצונך לכבות. המסך הראשי והמסכים המובנים יישארו דולקים.";
 "Landscape" = "לרוחב";
+"Latest Release" = "הגרסה האחרונה";
 "Launch at Login" = "פתיחה לאחר התחברות";
 "Launch at Login · Off" = "האפליקציה לא מתחילה עם login";
 "Launch at Login · On" = "האפליקציה מתחילה ב-Login";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "עדכון הפתיחה ב-Login";
 "Waiting for displays to sync" = "ממתין למסכים לסנכרון";
 "Waiting for the source to confirm manual brightness" = "מחכה למקור כדי להוכיח את הבהירות הידנית";
+"What’s New" = "מה חדש";
 "macOS could not find the launch at login service." = "macOS לא מצא את ההשקה בשירות ההרשמה.";
 "macOS did not confirm that the selected displays disconnected." = "macOS לא הוכיח כי המונחים הנבחרים התפרקו.";
 "macOS did not confirm that the selected displays reconnected." = "macOS לא אישר כי המונחים שנבחרו מחדש.";

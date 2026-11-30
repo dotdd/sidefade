@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "В меню «%@» выберите источник яркости и отметьте дисплеи, которые должны подстраиваться под него.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "В меню «%@» выберите внешние дисплеи, которые нужно выключить. Основной и встроенные дисплеи останутся включенными.";
 "Landscape" = "Альбомная";
+"Latest Release" = "Последняя версия";
 "Launch at Login" = "Открывать при входе";
 "Launch at Login · Off" = "Приложение не начинается с логина";
 "Launch at Login · On" = "Приложение начинается с логина";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Обновление запуска в Login...";
 "Waiting for displays to sync" = "Ожидание дисплеев для синхронизации";
 "Waiting for the source to confirm manual brightness" = "В ожидании источника подтверждается ручная яркость";
+"What’s New" = "Что нового";
 "macOS could not find the launch at login service." = "macOS не смог найти запуск в сервисе логина.";
 "macOS did not confirm that the selected displays disconnected." = "macOS не подтверждает, что выбранные мониторы отключены.";
 "macOS did not confirm that the selected displays reconnected." = "macOS не подтверждает, что выбранные мониторы были воссоединены.";

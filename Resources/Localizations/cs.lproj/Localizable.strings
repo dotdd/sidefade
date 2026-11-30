@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "V nabídce %@ vyberte zdroj jasu a zaškrtněte displeje, které se mu mají přizpůsobit.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "V nabídce %@ vyberte externí displeje, které chcete vypnout. Hlavní a vestavěné displeje zůstanou zapnuté.";
 "Landscape" = "Na šířku";
+"Latest Release" = "Nejnovější vydání";
 "Launch at Login" = "Spustit při přihlášení";
 "Launch at Login · Off" = "Aplikace se neotevře na login";
 "Launch at Login · On" = "Aplikace začíná na login";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Aktualizace startů na Login...";
 "Waiting for displays to sync" = "Čeká se na displeje k synchronizaci";
 "Waiting for the source to confirm manual brightness" = "Čekání na zdroj potvrdit manuální jasnost";
+"What’s New" = "Co je nového";
 "macOS could not find the launch at login service." = "macOS nemohl najít spuštění v přihlašovacím servisu.";
 "macOS did not confirm that the selected displays disconnected." = "macOS nepotvrdilo, že vybrané monitory byly vypnuty.";
 "macOS did not confirm that the selected displays reconnected." = "macOS nepotvrdil, že vybrané monitory byly znovu připojeny.";

@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "Στο %@, επιλέξτε μια πηγή φωτεινότητας και σημειώστε τις οθόνες που θέλετε να την ακολουθούν.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "Στο %@, επιλέξτε τις εξωτερικές οθόνες που θέλετε να απενεργοποιήσετε. Η κύρια και οι ενσωματωμένες οθόνες παραμένουν ενεργές.";
 "Landscape" = "Οριζόντιος";
+"Latest Release" = "Πιο πρόσφατη έκδοση";
 "Launch at Login" = "Άνοιγμα κατά τη σύνδεση";
 "Launch at Login · Off" = "Η εφαρμογή δεν ξεκινά με login";
 "Launch at Login · On" = "Η εφαρμογή ξεκινά με login";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Αναβάθμιση της λήψης στο Login...";
 "Waiting for displays to sync" = "Αναμονή για οθόνες προς συγχρονισμό";
 "Waiting for the source to confirm manual brightness" = "Περιμένοντας την πηγή για να επιβεβαιώσει τη χειροκίνητη φωτεινότητα";
+"What’s New" = "Τι νέο υπάρχει";
 "macOS could not find the launch at login service." = "macOS δεν μπορούσε να βρει την εκτόξευση στην υπηρεσία σύνδεσης.";
 "macOS did not confirm that the selected displays disconnected." = "macOS δεν επιβεβαίωσε ότι οι επιλεγμένοι οθόνες αποσυνδέθηκαν.";
 "macOS did not confirm that the selected displays reconnected." = "macOS δεν επιβεβαίωσε ότι οι επιλεγμένοι οθόνες ανασυνδέθηκαν.";

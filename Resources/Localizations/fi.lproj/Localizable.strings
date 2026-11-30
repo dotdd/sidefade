@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "Valitse kohdassa %@ kirkkauden lähde ja merkitse näytöt, joiden haluat seuraavan sitä.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "Valitse kohdassa %@ ulkoiset näytöt, jotka haluat sammuttaa. Päänäyttö ja sisäiset näytöt pysyvät päällä.";
 "Landscape" = "Vaaka";
+"Latest Release" = "Uusin versio";
 "Launch at Login" = "Avaa kirjauduttaessa";
 "Launch at Login · Off" = "Sovellus ei käynnisty sisäänkäynnissä";
 "Launch at Login · On" = "Sovellus käynnistyy login-tilassa";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Päivittäminen käynnistää Login...";
 "Waiting for displays to sync" = "Odotetaan synkronoitavia näyttöjä";
 "Waiting for the source to confirm manual brightness" = "Odottaa lähteen vahvistaa manuaalinen kirkkaus";
+"What’s New" = "Uutta";
 "macOS could not find the launch at login service." = "macOS ei löytänyt käynnistystä login-palvelussa.";
 "macOS did not confirm that the selected displays disconnected." = "macOS ei vahvistanut, että valitut näytöt ovat kytketty pois yhteydestä.";
 "macOS did not confirm that the selected displays reconnected." = "macOS ei vahvistanut, että valitut näytöt ovat uudelleen liitettyjä.";

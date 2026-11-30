@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "En %@, elige una fuente de brillo y marca las pantallas que quieras sincronizar con ella.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "En %@, selecciona las pantallas externas que quieras apagar. La pantalla principal y las integradas se mantienen encendidas.";
 "Landscape" = "Horizontal";
+"Latest Release" = "Última versión";
 "Launch at Login" = "Abrir al iniciar sesión";
 "Launch at Login · Off" = "La aplicación no comienza con login";
 "Launch at Login · On" = "La aplicación comienza con login";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Actualizar el lanzamiento en login...";
 "Waiting for displays to sync" = "Esperando pantallas para sincronizar";
 "Waiting for the source to confirm manual brightness" = "Espera que la fuente confirme la brillo manual";
+"What’s New" = "Novedades";
 "macOS could not find the launch at login service." = "macOS no pudo encontrar el lanzamiento en el servicio de login.";
 "macOS did not confirm that the selected displays disconnected." = "macOS no confirmó que los monitores seleccionados se desconectaron.";
 "macOS did not confirm that the selected displays reconnected." = "macOS no confirmó que los monitores seleccionados se reconectaron.";

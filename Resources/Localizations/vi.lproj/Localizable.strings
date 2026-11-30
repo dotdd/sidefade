@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "Trong %@, chọn nguồn độ sáng và đánh dấu các màn hình cần điều chỉnh theo nguồn đó.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "Trong %@, chọn những màn hình ngoài bạn muốn tắt. Màn hình chính và màn hình tích hợp vẫn bật.";
 "Landscape" = "Ngang";
+"Latest Release" = "Bản phát hành mới nhất";
 "Launch at Login" = "Mở khi đăng nhập";
 "Launch at Login · Off" = "Ứng dụng không bắt đầu bằng login";
 "Launch at Login · On" = "Ứng dụng bắt đầu từ login";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Cập nhật tại Login...";
 "Waiting for displays to sync" = "Đang chờ màn hình để đồng bộ";
 "Waiting for the source to confirm manual brightness" = "Chờ đợi nguồn để xác nhận độ sáng thủ công";
+"What’s New" = "Có gì mới";
 "macOS could not find the launch at login service." = "macOS không thể tìm thấy khởi động tại dịch vụ login.";
 "macOS did not confirm that the selected displays disconnected." = "macOS không xác nhận rằng các màn hình được chọn đã bị tắt.";
 "macOS did not confirm that the selected displays reconnected." = "macOS không xác nhận rằng các màn hình được chọn đã được nối lại.";

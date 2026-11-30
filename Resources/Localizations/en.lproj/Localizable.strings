@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "In %@, choose a brightness source and check the displays that should follow it.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on.";
 "Landscape" = "Landscape";
+"Latest Release" = "Latest Release";
 "Launch at Login" = "Launch at Login";
 "Launch at Login · Off" = "Launch at Login · Off";
 "Launch at Login · On" = "Launch at Login · On";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Updating Launch at Login…";
 "Waiting for displays to sync" = "Waiting for displays to sync";
 "Waiting for the source to confirm manual brightness" = "Waiting for the source to confirm manual brightness";
+"What’s New" = "What’s New";
 "macOS could not find the launch at login service." = "macOS could not find the launch at login service.";
 "macOS did not confirm that the selected displays disconnected." = "macOS did not confirm that the selected displays disconnected.";
 "macOS did not confirm that the selected displays reconnected." = "macOS did not confirm that the selected displays reconnected.";

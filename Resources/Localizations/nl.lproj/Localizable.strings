@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "Kies bij %@ een helderheidsbron en vink de beeldschermen aan die deze moeten volgen.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "Kies bij %@ welke externe beeldschermen je wilt uitschakelen. Het hoofdbeeldscherm en ingebouwde beeldschermen blijven aan.";
 "Landscape" = "Liggend";
+"Latest Release" = "Nieuwste versie";
 "Launch at Login" = "Open bij inloggen";
 "Launch at Login · Off" = "De app begint niet met login";
 "Launch at Login · On" = "De app begint bij login";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Update start bij Login...";
 "Waiting for displays to sync" = "Wachten op beeldschermen om te synchroniseren";
 "Waiting for the source to confirm manual brightness" = "Wacht op de bron om handmatige helderheid te bevestigen";
+"What’s New" = "Nieuw in deze versie";
 "macOS could not find the launch at login service." = "macOS kon de lancering niet vinden op de login service.";
 "macOS did not confirm that the selected displays disconnected." = "macOS heeft niet bevestigd dat de geselecteerde monitors ontbindt zijn.";
 "macOS did not confirm that the selected displays reconnected." = "macOS heeft niet bevestigd dat de geselecteerde monitors opnieuw zijn aangesloten.";

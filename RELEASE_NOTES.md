@@ -1,7 +1,5 @@
-# Sidefade 0.9.0
+# Sidefade 0.9.1
 
-Sidefade’s menus, About dialog, and status messages now support all **48 macOS system language options**, including regional variants and right-to-left languages.
+**About Sidefade** now shows **What’s New** for the installed version. **Latest Release** opens the newest published release and its notes.
 
-Sidefade follows your Mac’s preferred language. To choose a language just for Sidefade, add it under **System Settings → General → Language & Region → Applications**, then relaunch the app.
-
-Sparkle’s update dialogs may appear in English in Hindi, Indonesian, and Malay.
+The new **GitHub** button opens the Sidefade repository.

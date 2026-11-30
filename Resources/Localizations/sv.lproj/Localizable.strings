@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "Välj en ljusstyrkekälla under %@ och markera de skärmar som ska följa den.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "Välj de externa skärmar som ska stängas av under %@. Huvudskärmen och inbyggda skärmar förblir på.";
 "Landscape" = "Liggande";
+"Latest Release" = "Senaste version";
 "Launch at Login" = "Öppna vid inloggning";
 "Launch at Login · Off" = "Appen startar inte med login";
 "Launch at Login · On" = "Appen startar med login";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Uppdatering Lansering vid Login...";
 "Waiting for displays to sync" = "Väntar på skärmar att synkronisera";
 "Waiting for the source to confirm manual brightness" = "Väntar på källan för att bekräfta manuell ljusstyrka";
+"What’s New" = "Nyheter";
 "macOS could not find the launch at login service." = "macOS kunde inte hitta lanseringen på login-tjänsten.";
 "macOS did not confirm that the selected displays disconnected." = "macOS bekräftade inte att de valda skärmarna var avkopplade.";
 "macOS did not confirm that the selected displays reconnected." = "macOS bekräftade inte att de valda monitornarna återanvänds.";

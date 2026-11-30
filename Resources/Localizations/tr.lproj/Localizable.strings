@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "%@ bölümünde bir parlaklık kaynağı seçin ve onu izleyecek ekranları işaretleyin.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "%@ bölümünde kapatmak istediğiniz harici ekranları seçin. Ana ekran ve yerleşik ekranlar açık kalır.";
 "Landscape" = "Yatay";
+"Latest Release" = "En Son Sürüm";
 "Launch at Login" = "Oturum açıldığında aç";
 "Launch at Login · Off" = "Uygulama login ile başlatılmıyor";
 "Launch at Login · On" = "Uygulama Login ile başlar";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Güncelleştirme Login’de başlatıldı...";
 "Waiting for displays to sync" = "Eşzamanlanacak ekranlar bekleniyor";
 "Waiting for the source to confirm manual brightness" = "Manuel parlaklığı doğrulamak için kaynak bekleyin";
+"What’s New" = "Yenilikler";
 "macOS could not find the launch at login service." = "macOS login servisinde başlatmayı bulamadı.";
 "macOS did not confirm that the selected displays disconnected." = "macOS seçilen monitörlerin bağlanmadığını doğrulamadı.";
 "macOS did not confirm that the selected displays reconnected." = "macOS seçilmiş monitörlerin yeniden bağlandığını doğrulamadı.";

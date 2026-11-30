@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "%@ में चमक का स्रोत चुनें और उन डिस्प्ले पर निशान लगाएँ जिनकी चमक उससे मिलानी है।";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "%@ में वे बाहरी डिस्प्ले चुनें जिन्हें आप बंद करना चाहते हैं। मुख्य और बिल्ट-इन डिस्प्ले चालू रहेंगे।";
 "Landscape" = "लैंडस्केप";
+"Latest Release" = "नवीनतम रिलीज़";
 "Launch at Login" = "लॉगिन पर खोलें";
 "Launch at Login · Off" = "एप्लिकेशन लॉगिन से शुरू नहीं होता है";
 "Launch at Login · On" = "एप्लिकेशन लॉगिन से शुरू होता है";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "लॉगिन पर लॉन्च करने के लिए...";
 "Waiting for displays to sync" = "सिंक करने के लिए डिस्प्ले का इंतज़ार है";
 "Waiting for the source to confirm manual brightness" = "मैन्युअल चमक की पुष्टि करने के लिए स्रोत का इंतजार";
+"What’s New" = "नया क्या है";
 "macOS could not find the launch at login service." = "macOS लॉगिन सेवा में लॉन्च नहीं पाया।";
 "macOS did not confirm that the selected displays disconnected." = "macOS ने पुष्टि नहीं की कि चुने हुए मॉनिटर कनेक्ट किए गए हैं।";
 "macOS did not confirm that the selected displays reconnected." = "macOS ने पुष्टि नहीं की कि चुने हुए मॉनिटरों को फिर से कनेक्ट किया गया है।";

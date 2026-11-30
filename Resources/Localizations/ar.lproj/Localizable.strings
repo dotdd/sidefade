@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "في %@، اختر مصدر السطوع وحدّد الشاشات التي تريد أن تطابق سطوعه.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "في %@، اختر الشاشات الخارجية التي تريد إيقاف تشغيلها. تظل الشاشة الرئيسية والشاشات المدمجة قيد التشغيل.";
 "Landscape" = "أفقي";
+"Latest Release" = "أحدث إصدار";
 "Launch at Login" = "الفتح عند تسجيل الدخول";
 "Launch at Login · Off" = "التطبيق لا يبدأ عند تسجيل الدخول";
 "Launch at Login · On" = "التطبيق يبدأ من login";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "تحديث إطلاق في Login ...";
 "Waiting for displays to sync" = "بانتظار الشاشات للمزامنة";
 "Waiting for the source to confirm manual brightness" = "منتظر المصدر لتأكيد الضوء اليدوي";
+"What’s New" = "ما الجديد";
 "macOS could not find the launch at login service." = "macOS لم يتمكن من العثور على الإطلاق في خدمة تسجيل الدخول.";
 "macOS did not confirm that the selected displays disconnected." = "macOS لم يثبت أن الشاشات المختارة غير متصلة.";
 "macOS did not confirm that the selected displays reconnected." = "macOS لم يثبت أن الشاشات المختارة تم إعادة توصيلها.";

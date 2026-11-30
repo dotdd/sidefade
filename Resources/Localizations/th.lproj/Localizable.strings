@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "ใน %@ ให้เลือกจอภาพต้นทางและทำเครื่องหมายจอภาพที่ต้องการให้ปรับความสว่างตามต้นทาง";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "ใน %@ ให้เลือกจอภาพภายนอกที่ต้องการปิด จอภาพหลักและจอภาพในตัวจะเปิดอยู่";
 "Landscape" = "แนวนอน";
+"Latest Release" = "รุ่นล่าสุด";
 "Launch at Login" = "เปิดเมื่อเข้าสู่ระบบ";
 "Launch at Login · Off" = "แอปไม่เริ่มต้นด้วย login";
 "Launch at Login · On" = "แอปพลิเคชันเริ่มต้นด้วย login";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "ปรับปรุงการเปิดใช้งานที่ Login...";
 "Waiting for displays to sync" = "กำลังรอจอภาพที่จะซิงค์";
 "Waiting for the source to confirm manual brightness" = "รอแหล่งที่มาเพื่อยืนยันความสว่างแบบมืออาชีพ";
+"What’s New" = "มีอะไรใหม่";
 "macOS could not find the launch at login service." = "macOS ไม่สามารถหาการเปิดตัวในบริการ login";
 "macOS did not confirm that the selected displays disconnected." = "macOS ไม่ได้ยืนยันว่าจอแสดงผลที่เลือกถูกปิดผนึก";
 "macOS did not confirm that the selected displays reconnected." = "macOS ไม่ได้ยืนยันว่าจอแสดงผลที่เลือกได้รับการเชื่อมต่อใหม่";

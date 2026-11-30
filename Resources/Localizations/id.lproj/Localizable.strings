@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "Di %@, pilih sumber kecerahan dan centang layar yang harus mengikuti kecerahannya.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "Di %@, pilih layar eksternal yang ingin dimatikan. Layar utama dan layar bawaan tetap menyala.";
 "Landscape" = "Lanskap";
+"Latest Release" = "Rilis Terbaru";
 "Launch at Login" = "Buka saat masuk";
 "Launch at Login · Off" = "Aplikasi tidak dimulai dengan login";
 "Launch at Login · On" = "Aplikasi ini dimulai dengan login";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Untuk update pada login...";
 "Waiting for displays to sync" = "Menunggu layar untuk disinkronkan";
 "Waiting for the source to confirm manual brightness" = "Menunggu sumber untuk mengkonfirmasi cahaya manual";
+"What’s New" = "Yang Baru";
 "macOS could not find the launch at login service." = "macOS tidak dapat menemukan peluncuran di layanan login.";
 "macOS did not confirm that the selected displays disconnected." = "macOS tidak mengkonfirmasi bahwa monitor yang dipilih terhubung.";
 "macOS did not confirm that the selected displays reconnected." = "macOS tidak mengkonfirmasi bahwa monitor yang dipilih disambungkan kembali.";

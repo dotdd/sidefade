@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "V meniju %@ izberite vir svetlosti in označite zaslone, ki naj mu sledijo.";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "V meniju %@ izberite zunanje zaslone, ki jih želite izklopiti. Glavni in vgrajeni zasloni ostanejo vklopljeni.";
 "Landscape" = "Ležeče";
+"Latest Release" = "Najnovejša izdaja";
 "Launch at Login" = "Odpri ob prijavi";
 "Launch at Login · Off" = "Aplikacija se ne začne z loginom";
 "Launch at Login · On" = "Aplikacija se začne z loginom";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "Posodobitev za začetek na login ...";
 "Waiting for displays to sync" = "Čakanje na zaslone za sinhronizacijo";
 "Waiting for the source to confirm manual brightness" = "Čakajo na vir, da potrdi ročno svetlost";
+"What’s New" = "Novosti";
 "macOS could not find the launch at login service." = "macOS ni mogel najti lansiranja na login storitvi.";
 "macOS did not confirm that the selected displays disconnected." = "macOS ni potrdil, da so izbrani monitorji izključeni.";
 "macOS did not confirm that the selected displays reconnected." = "macOS ni potrdil, da so izbrani monitorji ponovno povezani.";

@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "在“%@”中选择亮度来源，然后勾选要跟随其亮度的显示器。";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "在“%@”中选择要关闭的外接显示器。主显示器和内建显示器将保持开启。";
 "Landscape" = "横向";
+"Latest Release" = "最新版本";
 "Launch at Login" = "登录时打开";
 "Launch at Login · Off" = "应用程序不会从Login开始";
 "Launch at Login · On" = "应用程序从Login开始";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "更新在Login上启动";
 "Waiting for displays to sync" = "正在等待要同步的显示器";
 "Waiting for the source to confirm manual brightness" = "等待源来确认手动亮度";
+"What’s New" = "新增内容";
 "macOS could not find the launch at login service." = "macOS 无法在登录服务中找到启动。";
 "macOS did not confirm that the selected displays disconnected." = "macOS 未确认已选择的显示器已关闭。";
 "macOS did not confirm that the selected displays reconnected." = "macOS 未能确认已选择的显示器重新连接。";

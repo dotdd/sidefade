@@ -50,6 +50,7 @@
 "In %@, choose a brightness source and check the displays that should follow it." = "「%@」で、明るさの基準にするディスプレイを選び、その明るさに合わせるディスプレイにチェックを入れます。";
 "In %@, choose all non-primary external displays or check the ones you want. Sidefade keeps the main and built-in displays on." = "「%@」で、オフにする外部ディスプレイを選びます。メインディスプレイと内蔵ディスプレイはオンのままです。";
 "Landscape" = "横向き";
+"Latest Release" = "最新リリース";
 "Launch at Login" = "ログイン時に開く";
 "Launch at Login · Off" = "アプリはログインで始まらない";
 "Launch at Login · On" = "アプリはLoginから始まります。";
@@ -97,6 +98,7 @@
 "Updating Launch at Login…" = "ログインでスタートアップ...";
 "Waiting for displays to sync" = "同期対象のディスプレイを待機中";
 "Waiting for the source to confirm manual brightness" = "手動の明るさを確認するためにソースを待つ";
+"What’s New" = "新機能";
 "macOS could not find the launch at login service." = "macOSはログインサービスでリリースを見つけることができませんでした。";
 "macOS did not confirm that the selected displays disconnected." = "macOSは、選択したモニターが無接続されていることを確認しなかった。";
 "macOS did not confirm that the selected displays reconnected." = "macOSは、選択したモニターが再接続されたことを確認しなかった。";

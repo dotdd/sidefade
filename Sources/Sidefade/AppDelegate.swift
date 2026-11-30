@@ -4,6 +4,7 @@ import ServiceManagement
 import Sparkle
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private static let repositoryURL = "https://github.com/dotdd/sidefade"
     private let controller: DisplaySwitchController
     private let brightnessSync: BrightnessSyncController
     private let displayPreferences = DisplayPreferences()
@@ -93,8 +94,11 @@ import Sparkle
                 }
                 printMenu(statusItem.menu)
                 let alert = makeAboutAlert()
+                alert.layout()
                 print("About dialog title: \(alert.messageText)")
                 print("About dialog buttons: \(alert.buttons.map(\.title).joined(separator: ", "))")
+                let showsReleaseNotes = (alert.accessoryView?.frame.height ?? 0) > 0
+                print("About release notes: \(showsReleaseNotes ? "available" : "unavailable")")
                 NSApp.terminate(nil)
             }
         }
@@ -470,18 +474,66 @@ import Sparkle
             L10n.text("In %@, choose a brightness source and check the displays that should follow it.", L10n.text("Brightness Sync")),
             L10n.text("Sidefade restores displays and their original automatic brightness settings when you quit.")
         ].joined(separator: "\n\n")
+        alert.accessoryView = makeReleaseNotesView()
         alert.addButton(withTitle: L10n.text("Done"))
+        alert.addButton(withTitle: "GitHub")
         alert.addButton(withTitle: L10n.text("Buy me a coffee"))
         return alert
+    }
+
+    private func makeReleaseNotesView() -> NSView? {
+        guard let url = Bundle.main.url(forResource: "ReleaseNotes", withExtension: "md"),
+              let markdown = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        // The alert already shows the installed version, so omit the release heading.
+        let lines = markdown.split(separator: "\n", maxSplits: 1)
+        let body = lines.first?.hasPrefix("# ") == true ? lines.dropFirst().joined() : markdown
+        let notes = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !notes.isEmpty else { return nil }
+
+        let heading = NSTextField(labelWithString: L10n.text("What’s New"))
+        heading.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+
+        let scrollView = NSTextView.scrollableTextView()
+        guard let textView = scrollView.documentView as? NSTextView else { return nil }
+        scrollView.drawsBackground = false
+        scrollView.autohidesScrollers = true
+        textView.isEditable = false
+        textView.drawsBackground = false
+        textView.textContainerInset = NSSize(width: 0, height: 4)
+        let rendered = try? AttributedString(markdown: notes, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
+        let text = rendered.map { NSAttributedString($0) } ?? NSAttributedString(string: notes)
+        textView.textStorage?.setAttributedString(text)
+        textView.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+
+        let latest = NSButton(title: L10n.text("Latest Release"), target: self, action: #selector(openLatestRelease))
+        latest.bezelStyle = .inline
+        let section = NSStackView(views: [heading, scrollView, latest])
+        section.orientation = .vertical
+        section.alignment = .leading
+        section.spacing = 6
+        scrollView.widthAnchor.constraint(equalToConstant: 360).isActive = true
+        scrollView.heightAnchor.constraint(equalToConstant: 112).isActive = true
+        section.setFrameSize(section.fittingSize)
+        return section
     }
 
     @objc private func about() {
         let alert = makeAboutAlert()
         NSApp.activate(ignoringOtherApps: true)
-        if alert.runModal() == .alertSecondButtonReturn,
-           let url = URL(string: "https://www.paypal.com/paypalme/didierma/5USD") {
-            NSWorkspace.shared.open(url)
+        switch alert.runModal() {
+        case .alertSecondButtonReturn:
+            openLink(Self.repositoryURL)
+        case .alertThirdButtonReturn:
+            openLink("https://www.paypal.com/paypalme/didierma/5USD")
+        default:
+            break
         }
+    }
+
+    @objc private func openLatestRelease() { openLink("\(Self.repositoryURL)/releases/latest") }
+
+    private func openLink(_ address: String) {
+        if let url = URL(string: address) { NSWorkspace.shared.open(url) }
     }
 
     private func showError(_ error: Error) {

@@ -13,6 +13,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks" "$app/Contents/Resourc
 cp .build/release/Sidefade "$app/Contents/MacOS/Sidefade"
 /usr/bin/ditto --norsrc --noextattr --noacl "$sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 cp "$sparkle/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE.txt"
+cp -X RELEASE_NOTES.md "$app/Contents/Resources/ReleaseNotes.md"
 copy_strings() {
     mkdir -p "$app/Contents/Resources/$2.lproj"
     cp -X "Resources/Localizations/$1.lproj/Localizable.strings" "$app/Contents/Resources/$2.lproj/Localizable.strings"
@@ -34,8 +35,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
     <key>CFBundleDisplayName</key><string>Sidefade</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.9.0</string>
-    <key>CFBundleVersion</key><string>12</string>
+    <key>CFBundleShortVersionString</key><string>0.9.1</string>
+    <key>CFBundleVersion</key><string>13</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
