@@ -105,7 +105,7 @@ Lunar’s display switching and MonitorControl’s brightness controls inspired 
 
 ## Buy me a coffee
 
-If you enjoy using Sidefade, you can support its development with a **$5 USD** coffee. [Buy me a coffee on PayPal](https://www.paypal.com/paypalme/didierma/5USD)
+If you enjoy using Sidefade, you can support its development with a coffee. [Buy me a coffee on PayPal](https://www.paypal.com/paypalme/didierma/5USD)
 
 ## Implementation references
 
