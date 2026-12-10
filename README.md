@@ -2,7 +2,7 @@
 
 Sidefade is a small macOS menu bar app built for Apple Studio Display and Studio Display XDR setups. Use one shortcut to turn off the displays you choose while keeping your main display on. You can also have selected displays match the brightness of one sensor-equipped display.
 
-![A landscape Studio Display shows a coastal scene while the portrait display beside it is off](docs/images/sidefade-hero.jpg)
+![Two matching Studio Displays. The landscape display shows a coastal scene while the portrait display is off.](docs/images/sidefade-hero.jpg)
 
 ## Why Sidefade
 
