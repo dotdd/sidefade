@@ -18,6 +18,8 @@ Download `Sidefade.zip` from [GitHub Releases](https://github.com/dotdd/sidefade
 2. Press **Control–Command–B** to switch off the group. Press it again to bring the displays back.
 3. **Control–Command–R**, **Restore Displays**, and quitting Sidefade also bring the displays back.
 
+<img src="docs/screenshots/shortcut-displays.png" width="249" alt="Shortcut Displays menu with two non-primary displays selected">
+
 Sidefade keeps the main and built-in displays on. Landscape and portrait displays are eligible. Turn off display mirroring in System Settings before using the shortcut.
 
 **All Non-Primary External Displays** uses the displays connected each time you press the shortcut. Individual choices are remembered across reconnects. If you have only one eligible display, Sidefade checks it for you by default. A saved shortcut display carries over when you upgrade.
@@ -27,6 +29,8 @@ Sidefade uses the numbered display names from **System Settings → Displays** w
 ## Brightness sync
 
 Open **Brightness Sync**, turn on **Sync Brightness**, and check the displays you want to match. The default source is **Main Display (Automatic)** when the main display reports ambient light sensor support. Use **Brightness Source** to choose a specific sensor-equipped display. Changing the source keeps the other displays in the group, including the previous source.
+
+<img src="docs/screenshots/brightness-sync.png" width="335" alt="Brightness Sync menu showing one Studio Display XDR as the source and two displays matched to it">
 
 - Leave **Automatically adjust brightness** enabled on the source if you want the group to respond to ambient light. Manual changes on any synced display still apply to the whole group, with smooth transitions on the followers.
 - Sidefade temporarily disables automatic brightness on each follower. It restores the original setting when a display becomes the source, leaves the group, or sync stops.
