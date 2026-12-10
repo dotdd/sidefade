@@ -2,6 +2,8 @@
 
 Sidefade is a small macOS menu bar app built for Apple Studio Display and Studio Display XDR setups. Use one shortcut to turn off the displays you choose while keeping your main display on. You can also have selected displays match the brightness of one sensor-equipped display.
 
+![A landscape Studio Display shows a coastal scene while the portrait display beside it is off](docs/images/sidefade-hero.jpg)
+
 ## Why Sidefade
 
 Sidefade began as a shortcut to turn off a portrait display while a video played on the main screen.
@@ -13,6 +15,8 @@ Apple’s Studio Display XDR has a rear ambient light sensor in addition to the 
 Download `Sidefade.zip` from [GitHub Releases](https://github.com/dotdd/sidefade/releases), unzip it, and move Sidefade.app to Applications. The download is built for Apple silicon and is ad hoc signed. You can also build the app from source using the instructions below.
 
 ## Turn off displays
+
+<img src="docs/images/display-shortcut.png" width="720" alt="Press Control–Command–B to switch off the selected portrait display while keeping the main display on">
 
 1. Open **Shortcut Displays** in Sidefade’s menu bar menu. Choose **All Non-Primary External Displays** to switch off all eligible displays, or check individual displays to make a group.
 2. Press **Control–Command–B** to switch off the group. Press it again to bring the displays back.
@@ -27,6 +31,8 @@ Sidefade keeps the main and built-in displays on. Landscape and portrait display
 Sidefade uses the numbered display names from **System Settings → Displays** when available. It remembers each display by its UUID, so it can distinguish displays with the same name.
 
 ## Brightness sync
+
+<img src="docs/images/brightness-flow.png" width="720" alt="Room light sets the source display’s automatic brightness. The two synced displays follow it to the same 48 percent in this example.">
 
 Open **Brightness Sync**, turn on **Sync Brightness**, and check the displays you want to match. The default source is **Main Display (Automatic)** when the main display reports ambient light sensor support. Use **Brightness Source** to choose a specific sensor-equipped display. Changing the source keeps the other displays in the group, including the previous source.
 
